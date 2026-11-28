@@ -21,13 +21,15 @@ crawl:
   user_agent: "ptvn-capstone/0.1 (HUST IT4142E student project; contact: {contact})"
   contact_env: PTVN_CONTACT_EMAIL
   # Cửa sổ thời gian: tính ngược từ ngày chạy; start_date/end_date (YYYY-MM-DD) override nếu khác null
-  # D2 (nhóm chốt 02/10/2026): đợt 1 = 24 tháng; sau đó đổi thành 48 và chạy lại `crawl` —
-  # checkpoint theo (nguồn, ngày) nên 24 tháng đã xong được bỏ qua, chỉ crawl thêm phần cũ hơn.
-  # ⚠️ Trước khi chốt dataset final: crawl lại ~3 tháng cuối (xem phase0_feasibility.md §6 D2) —
+  # D2 (chốt lại 28/11/2026): phạm vi cố định 27/02/2024 → 02/10/2026 (~31 tháng) — từ ngày
+  # Nghị định 24/2024/NĐ-CP (hướng dẫn Luật Đấu thầu 22/2023/QH15) có hiệu lực, để toàn bộ gói
+  # theo luật mới. Đợt 1 (02/10/2024 → 02/10/2026) đã xong; checkpoint theo (nguồn, ngày) nên
+  # chạy lại `crawl` chỉ crawl thêm 27/02/2024 → 01/10/2024. months_back chỉ dùng khi start_date = null.
+  # ⚠️ Trước khi chốt dataset final: crawl lại TBMT ~3 tháng cuối (xem phase0_feasibility.md §6 D2) —
   # với S2, gói TBMT crawl lúc chưa có KQ sẽ thiếu giá trúng/nhà thầu nếu không crawl lại.
   months_back: 24
-  start_date: null
-  end_date: null
+  start_date: "2024-02-27"
+  end_date: "2026-10-02"
   sources: [tbmt, khlcnt, kqlcnt]
   min_delay_s: 1.5          # tối thiểu giữa 2 request
   jitter_s: 0.5             # cộng thêm ngẫu nhiên [0, jitter_s]

@@ -35,8 +35,9 @@ Kiem tra:  python -m pytest          (50 test, khong can Internet)
         * Truoc khi crawl: dat email lien he (mail truong) vao bien moi truong, vd PowerShell:
               $env:PTVN_CONTACT_EMAIL="ten@sis.hust.edu.vn"
           Neu approved_option = null hoac chua dat bien nay thi lenh crawl tu dung.
-        * Dot 1: 24 thang tinh tu ngay chay (crawl.months_back: 24), 1 request / 1.5-2s.
-          Dot 2: doi months_back thanh 48 roi chay lai lenh cu -> chi crawl them phan cu hon.
+        * Pham vi final (chot 28/11/2026): 27/02/2024 -> 02/10/2026, dat san trong
+          crawl.start_date / crawl.end_date (toan bo goi theo Luat Dau thau 22/2023), 1 request / 1.5-2s.
+          Dot 1 (02/10/2024 -> 02/10/2026) da xong; chay lai lenh cu -> chi crawl them phan con thieu.
         * Truoc khi chot dataset final: crawl lai ~3 thang cuoi de lay ket qua cua cac goi
           TBMT luc crawl chua co KQ (phase0_feasibility.md muc 6, D2).
         * Dung giua chung (Ctrl+C) roi chay lai lenh cu -> tiep tuc tu checkpoint
