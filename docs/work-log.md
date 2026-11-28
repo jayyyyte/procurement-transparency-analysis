@@ -17,7 +17,8 @@
 | Chốt gate D1–D5 | 27/09 (D3), 02/10 (còn lại) | ✅ Xong | Phương án A, chiến lược S2, đợt 1 = 24 tháng |
 | Full crawl đợt 1 (24 tháng) | 02–06/10 | ✅ Xong | 206.621 request, 2.056.114 bản ghi, **0 lỗi** |
 | Parse → clean → EDA → model → report trên dữ liệu thật | 12/10 | ✅ Chạy hết | 1.108.989 gói thầu; LightGBM R² test 0,153; 903 gói được cả 3 thuật toán gắn cờ (sau Việc 17) |
-| Crawl mở rộng 48 tháng | — | ⏳ Chưa làm | Chưa có log |
+| Chốt lại phạm vi D2: 27/02/2024 → 02/10/2026 | 28/11 | ✅ Xong | Toàn bộ gói theo Luật Đấu thầu 22/2023 (Việc 18) |
+| Crawl đợt 2 (27/02/2024 → 01/10/2024) | — | ⏳ **Cần làm** | Ước tính ~1–1,5 ngày |
 | Crawl lại ~3 tháng cuối trước khi chốt dataset | — | ⏳ **Cần làm** | Tỉ lệ có KQ đã tụt còn 88,8% ở 09–10/2026 (§3.3) |
 
 ---
@@ -166,6 +167,16 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 
 ---
 
+### 28/11/2026 — Chốt lại phạm vi thời gian (D2)
+
+**Việc 18. Đổi phạm vi final từ "mục tiêu 48 tháng" sang 27/02/2024 → 02/10/2026**
+- *Bối cảnh:* còn ~1 tuần tới báo cáo final. Crawl thêm 24 tháng cần ~4,5–5 ngày (1 tiến trình), không còn thời gian đệm cho chạy lại pipeline và cập nhật report.
+- *Quyết định của nhóm:* bắt đầu từ **27/02/2024**, ngày Nghị định 24/2024/NĐ-CP (hướng dẫn Luật Đấu thầu 22/2023/QH15, hiệu lực 01/01/2024) có hiệu lực, để toàn bộ gói theo luật mới. Ngày cuối giữ 02/10/2026 như đợt 1. Lý do và giới hạn ghi ở `phase0_feasibility.md` §6 D2.
+- *Ước tính* (theo tốc độ thật đợt 1, ~2.075 trang/giờ): ~7 tháng còn lại ≈ 1,5 ngày với 1 tiến trình, ≈ 1 ngày nếu tách 2 tiến trình theo `--sources`; crawl lại TBMT 01/07–02/10/2026 ≈ 2 giờ.
+- `config.yaml`: `start_date: "2024-02-27"`, `end_date: "2026-10-02"` (trước là null + `months_back: 24`).
+
+---
+
 ## 3. Kết quả
 
 ### 3.1. Dataset
@@ -258,7 +269,7 @@ Tỉ lệ gói có kết quả theo tháng đăng TBMT (tính từ `packages.par
 | # | Vấn đề | Mức | Hướng xử lý |
 |---|---|---|---|
 | 1 | KQ bị thiếu ở 09–10/2026 (88,8% so với ~97%) | **Cao**, chặn dataset final | Xoá checkpoint của các ngày từ ~01/07/2026 trong `data/checkpoint.sqlite`, crawl lại với `--start/--end`; `dedupe_notices` tự giữ bản ở bước xa nhất. Sau đó chạy lại `clean` và kiểm tra lại bảng §3.3 |
-| 2 | Chưa mở rộng 24 → 48 tháng (D2 đợt 2) | Trung bình | Đổi `months_back: 48`, chạy lại `crawl`; checkpoint bỏ qua phần đã có (~4,2 ngày nữa, có thể tách 2 tiến trình theo `--sources`). Cân nhắc làm cùng lượt với #1 |
+| 2 | Chưa crawl đợt 2: 27/02/2024 → 01/10/2024 (D2 chốt lại 28/11, Việc 18) | **Cao**, chặn dataset final | Config đã đặt `start_date`/`end_date`; chạy `crawl --sources kqlcnt` và `crawl --sources tbmt,khlcnt` ở 2 pane (~1 ngày); checkpoint bỏ qua phần đã có. Làm cùng lượt với #1 |
 | 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,735 | Trung bình | Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
 | 4 | ~~Tên nhà thầu còn hậu tố kiểu `(LOẠI HÌNH DOANH NGHIỆP: CÔNG TY TNHH)` (thấy ở top nhà thầu, 3.340 gói)~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit), xem Việc 17. Hậu tố chỉ là phần nhỏ; lỗi chính là `wins_in_window` gán lệch dòng |
 | 5 | Outlier giá chưa quyết định xử lý (2.450 gói giá trúng > giá gói; 106 gói giá ≤ 0) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |

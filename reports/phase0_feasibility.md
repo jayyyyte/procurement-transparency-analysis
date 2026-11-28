@@ -11,7 +11,7 @@
 | Crawl được bằng HTTP thuần (không cần JS render/login) | ✅ Qua API JSON, **nhưng** có vấn đề reCAPTCHA (xem §3, câu 2) |
 | Tốc độ đủ cho full scope trong timeline | ⚠️ 48 tháng × 3 nguồn ≈ **4,2 triệu bản ghi ≈ 10 ngày crawl liên tục** ở mức 1 request/2s. Timeline chỉ dành 1 tuần (tuần 2) |
 
-**Kết luận gate (02/10/2026):** kỹ thuật khả thi; nhóm đã chốt D1–D5 (§6) và **mở full crawl**: phương án A, chiến lược S2, đợt 1 là 24 tháng rồi mở rộng lên 48 tháng, crawl lại ~3 tháng cuối trước khi chốt dataset final.
+**Kết luận gate (02/10/2026):** kỹ thuật khả thi; nhóm đã chốt D1–D5 (§6) và **mở full crawl**: phương án A, chiến lược S2, đợt 1 là 24 tháng, crawl lại ~3 tháng cuối trước khi chốt dataset final. **Cập nhật 28/11/2026:** phạm vi final chốt lại là **27/02/2024 → 02/10/2026** (toàn bộ gói theo Luật Đấu thầu 22/2023/QH15, xem D2).
 
 ## 2. Cách khảo sát
 
@@ -89,9 +89,12 @@ Tất cả quyết định đã chốt trong nhóm, 02/10/2026 (riêng D3 chốt
 - **D1 — Dùng endpoint trang chủ (không reCAPTCHA) ở quy mô lớn:** ✅ **Đồng ý (phương án A)**, `approved_option: "A"`.
   - Lý do: endpoint công khai, chính trang chủ gọi không cần CAPTCHA, `robots.txt` cho phép, và tải được giữ thấp.
   - Điều đã cân nhắc: cùng dữ liệu đó ở trang tìm kiếm nâng cao được bảo vệ bằng reCAPTCHA, nên crawl hàng triệu bản ghi qua cửa ngõ khác có thể bị coi là **đi vòng qua ý định bảo vệ** của site (§2.2). Nhóm giảm rủi ro bằng cách giữ tốc độ ~1 request/2s, ghi email liên hệ trong User-Agent (D5), và để circuit breaker dừng hẳn khi gặp 403/challenge thay vì tìm cách vượt.
-- **D2 — Phạm vi thời gian & tốc độ:** ✅ **Crawl theo 2 đợt, mục tiêu 48 tháng**, chiến lược S2, 1 tiến trình.
-  - Đợt 1: 24 tháng gần nhất (`months_back: 24`), khoảng 4,2 ngày.
-  - Đợt 2: đổi `months_back: 48` và chạy lại `crawl`. Checkpoint theo (nguồn, ngày) nên phần đã có được bỏ qua, chỉ crawl thêm 24 tháng cũ hơn (khoảng 4,2 ngày nữa; có thể tách 2 tiến trình theo `--sources` nếu cần nhanh).
+- **D2 — Phạm vi thời gian & tốc độ:** ✅ **Phạm vi final 27/02/2024 → 02/10/2026 (~31 tháng)**, chiến lược S2. *(Chốt ban đầu 02/10/2026 là 2 đợt, mục tiêu 48 tháng; nhóm chốt lại 28/11/2026.)*
+  - Đợt 1 (xong 06/10/2026): 02/10/2024 → 02/10/2026 (`months_back: 24`), 100,5 giờ ≈ 4,2 ngày, 1 tiến trình.
+  - Đợt 2: 27/02/2024 → 01/10/2024 (~7 tháng). Config đặt `start_date: "2024-02-27"`, `end_date: "2026-10-02"`; checkpoint theo (nguồn, ngày) nên phần đã có được bỏ qua. Ước tính ~1,5 ngày với 1 tiến trình, ~1 ngày nếu tách 2 tiến trình theo `--sources` (P1: `kqlcnt`; P2: `tbmt,khlcnt`).
+  - **Lý do chọn mốc 27/02/2024:** Luật Đấu thầu 22/2023/QH15 có hiệu lực 01/01/2024, nhưng Nghị định hướng dẫn 24/2024/NĐ-CP đến 27/02/2024 mới có hiệu lực; khoảng giữa là giai đoạn chuyển tiếp. Bắt đầu từ 27/02/2024 để toàn bộ dataset nằm dưới một khung pháp lý (hình thức lựa chọn, hạn mức chỉ định thầu, quy trình đồng nhất), tránh để model và so sánh theo thời gian lẫn tác động của việc đổi luật.
+  - Ngắn hơn mức "36–48 tháng" trong `requirements.md` §3; đây là lựa chọn phương pháp của nhóm (đồng nhất pháp lý) chứ không do thiếu thời gian, ghi trong phần hạn chế của report. Không kéo ngày cuối tới ngày chạy để bù tháng, vì các tháng mới nhất phần lớn chưa có kết quả.
+  - Giới hạn: cửa sổ lọc theo **ngày đăng tải**. Một số KQLCNT không qua TBMT (`caseKHKQ = 1`, chủ yếu chỉ định thầu rút gọn) đăng sau 27/02/2024 có thể thuộc gói đã bắt đầu trước đó; ước lượng ít, không lọc thêm. Không còn phân tích "trước/sau luật mới".
   - ⚠️ **Phải crawl lại ~3 tháng cuối trước khi chốt dataset final.** Với S2, kết quả (giá trúng, nhà thầu, số nhà thầu) của gói có TBMT chỉ nằm trong bản ghi TBMT khi gói đã sang bước 4. Gói đăng gần ngày crawl chưa có kết quả, và sẽ thiếu kết quả vĩnh viễn nếu không crawl lại, làm lệch dữ liệu: gói gần đây trông như "chưa có KQ" nhiều bất thường. Cách làm: xoá checkpoint của các ngày đó trong `data/checkpoint.sqlite` rồi crawl lại với `--start/--end`. Bản cũ và bản mới cùng nằm trong raw; `dedupe_notices` giữ bản ở bước xa nhất (đã có KQ), nên bản crawl lại tự thay bản cũ.
 - **D3 — Định nghĩa "vốn ngân sách nhà nước":** ✅ **Nhóm đã chốt (27/09/2026):** dùng proxy `planType ∈ {DTPT, TX, DTMS}`, loại `KHAC` (~18% mẫu), không recon API chi tiết.
   - DTPT là đầu tư công, đã gồm mọi nguồn cân đối qua NSNN (NS trung ương, địa phương, trái phiếu Chính phủ, vốn vay ODA). TX/DTMS là chi thường xuyên NSNN, giữ lại để dataset lớn hơn; `plan_type` là feature của model.
