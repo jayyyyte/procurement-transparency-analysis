@@ -140,6 +140,10 @@ class PoliteClient:
                 raise
             self.stats.status_counts[str(resp.status_code)] = self.stats.status_counts.get(str(resp.status_code), 0) + 1
             self.stats.bytes += len(resp.content)
+            if resp.is_redirect:  # only reachable with allow_redirects=False (POST)
+                self.stats.errors += 1
+                raise RuntimeError(f"HTTP {resp.status_code} redirect {url} -> {resp.headers.get('Location')} "
+                                   "— site moved? check crawl.base_url in config.yaml")
             if resp.status_code == 403 or self._looks_like_challenge(resp):
                 self.stats.errors += 1
                 raise CrawlBlocked(f"HTTP {resp.status_code} / challenge page at {url} — stopping (do not bypass)")
@@ -159,6 +163,8 @@ class PoliteClient:
         return self.request("GET", path, **kw)
 
     def post_json(self, path: str, payload, **kw) -> requests.Response:
+        # requests turns a redirected POST into GET (-> HTTP 405); surface the 3xx instead
+        kw.setdefault("allow_redirects", False)
         return self.request("POST", path, json=payload, **kw)
 
     def _on_error(self, msg: str, url: str) -> None:

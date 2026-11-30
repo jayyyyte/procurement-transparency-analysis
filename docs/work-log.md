@@ -175,6 +175,12 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 - *Ước tính* (theo tốc độ thật đợt 1, ~2.075 trang/giờ): ~7 tháng còn lại ≈ 1,5 ngày với 1 tiến trình, ≈ 1 ngày nếu tách 2 tiến trình theo `--sources`; crawl lại TBMT 01/07–02/10/2026 ≈ 2 giờ.
 - `config.yaml`: `start_date: "2024-02-27"`, `end_date: "2026-10-02"` (trước là null + `months_back: 24`).
 
+**Việc 19. Sự cố: site đổi domain** (30/11)
+- *Hiện tượng:* crawl đợt 2 dừng ngay request đầu với `HTTP 405 "Request method 'GET' not supported"`.
+- *Nguyên nhân:* `muasamcong.mpi.gov.vn` trả `302` về **`muasamcong.mof.gov.vn`** (Bộ KH&ĐT sáp nhập vào Bộ Tài chính). `requests` đi theo redirect và đổi POST thành GET.
+- *Kiểm tra domain mới (2 request):* `robots.txt` vẫn `Disallow:` rỗng; endpoint trang chủ trả 200, không reCAPTCHA, schema bản ghi giống hệt (KQLCNT 01/10/2024: 1.470 kết quả).
+- *Sửa:* `crawl.base_url` → `https://muasamcong.mof.gov.vn`. `PoliteClient.post_json` không đi theo redirect nữa, và gặp 3xx thì báo lỗi kèm `Location`, để lần sau đổi domain thì thông báo rõ ràng.
+
 ---
 
 ## 3. Kết quả

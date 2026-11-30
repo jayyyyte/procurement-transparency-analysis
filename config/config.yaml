@@ -15,7 +15,8 @@ paths:
   province_mapping: config/province_mapping.csv
 
 crawl:
-  base_url: https://muasamcong.mpi.gov.vn
+  # 30/11/2026: site chuyển domain mpi.gov.vn → mof.gov.vn (domain cũ trả 302); API và schema không đổi
+  base_url: https://muasamcong.mof.gov.vn
   # D5: email liên hệ để đơn vị vận hành site báo nếu crawler gây vấn đề. Không ghi vào repo:
   # {contact} được thay bằng biến môi trường `contact_env` (email của người chạy crawl, ưu tiên mail trường).
   user_agent: "ptvn-capstone/0.1 (HUST IT4142E student project; contact: {contact})"
