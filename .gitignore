@@ -24,3 +24,4 @@ reports/_sample/
 
 # Keep the committed real sample
 !data/sample/
+reports/_archive_*/

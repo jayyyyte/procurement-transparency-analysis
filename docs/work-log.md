@@ -17,7 +17,7 @@
 | Chốt gate D1–D5 | 27/09 (D3), 02/10 (còn lại) | ✅ Xong | Phương án A, chiến lược S2, đợt 1 = 24 tháng |
 | Full crawl đợt 1 (24 tháng) | 02–06/10 | ✅ Xong | 206.621 request, 2.056.114 bản ghi, **0 lỗi** |
 | Parse → clean → EDA → model → report trên dữ liệu thật | 12/10 | ✅ Chạy hết | 1.108.989 gói thầu; LightGBM R² test 0,153; 903 gói được cả 3 thuật toán gắn cờ (sau Việc 17) |
-| Chốt lại phạm vi D2: 27/02/2024 → 02/10/2026 | 28/11 | ✅ Xong | Toàn bộ gói theo Luật Đấu thầu 22/2023 (Việc 18) |
+| Chốt lại phạm vi D2: 27/02/2024 → 02/10/2026 | 28/11 | ✅ Xong | Bắt đầu từ ngày Nghị định 24/2024 có hiệu lực (Việc 18, có đính chính) |
 | Crawl đợt 2 (27/02/2024 → 01/10/2024) | — | ⏳ **Cần làm** | Ước tính ~1–1,5 ngày |
 | Crawl lại ~3 tháng cuối trước khi chốt dataset | — | ⏳ **Cần làm** | Tỉ lệ có KQ đã tụt còn 88,8% ở 09–10/2026 (§3.3) |
 
@@ -174,6 +174,7 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 - *Quyết định của nhóm:* bắt đầu từ **27/02/2024**, ngày Nghị định 24/2024/NĐ-CP (hướng dẫn Luật Đấu thầu 22/2023/QH15, hiệu lực 01/01/2024) có hiệu lực, để toàn bộ gói theo luật mới. Ngày cuối giữ 02/10/2026 như đợt 1. Lý do và giới hạn ghi ở `phase0_feasibility.md` §6 D2.
 - *Ước tính* (theo tốc độ thật đợt 1, ~2.075 trang/giờ): ~7 tháng còn lại ≈ 1,5 ngày với 1 tiến trình, ≈ 1 ngày nếu tách 2 tiến trình theo `--sources`; crawl lại TBMT 01/07–02/10/2026 ≈ 2 giờ.
 - `config.yaml`: `start_date: "2024-02-27"`, `end_date: "2026-10-02"` (trước là null + `months_back: 24`).
+- **Đính chính (02/12):** (a) "toàn bộ gói theo luật mới" không có nghĩa là một khung pháp lý đồng nhất: Luật 90/2025/QH15 (từ 01/07/2025) và Nghị định 214/2025/NĐ-CP (thay Nghị định 24/2024 từ 04/08/2025) đổi quy định giữa kỳ dữ liệu; (b) `phase0_feasibility.md` từng ghi việc thu hẹp phạm vi "không do thiếu thời gian", trái với *Bối cảnh* ở trên. Cả hai đã sửa ở §6 D2.
 
 **Việc 19. Sự cố: site đổi domain** (30/11)
 - *Hiện tượng:* crawl đợt 2 dừng ngay request đầu với `HTTP 405 "Request method 'GET' not supported"`.
