@@ -1,7 +1,7 @@
 # Nhật ký làm việc (Work Log)
 
 **Project:** Vietnam Procurement Transparency Analysis — IT4142E, SOICT – HUST
-**Phạm vi nhật ký:** 25/09/2026 → 12/10/2026 · **Cập nhật lần cuối:** 12/10/2026
+**Phạm vi nhật ký:** 25/09/2026 → 02/12/2026 · **Cập nhật lần cuối:** 02/12/2026
 **Cách dùng:** mỗi mốc có *việc đã làm → cách làm → kết quả → commit*. Phần cuối là các vấn đề còn mở. Khi có việc mới, thêm một mục ở cuối §2 và cập nhật §1, §4.
 
 > Các thư mục `data/raw/`, `data/interim/`, `data/processed/`, `logs/`, `reports/figures/`, `reports/tables/` bị `.gitignore`, nên **không có trong repo**. Số liệu kết quả bên dưới được ghi lại ở đây để không mất khi dữ liệu bị sinh lại. Nguồn của từng con số xem §5.
@@ -18,8 +18,9 @@
 | Full crawl đợt 1 (24 tháng) | 02–06/10 | ✅ Xong | 206.621 request, 2.056.114 bản ghi, **0 lỗi** |
 | Parse → clean → EDA → model → report trên dữ liệu thật | 12/10 | ✅ Chạy hết | 1.108.989 gói thầu; LightGBM R² test 0,153; 903 gói được cả 3 thuật toán gắn cờ (sau Việc 17) |
 | Chốt lại phạm vi D2: 27/02/2024 → 02/10/2026 | 28/11 | ✅ Xong | Bắt đầu từ ngày Nghị định 24/2024 có hiệu lực (Việc 18, có đính chính) |
-| Crawl đợt 2 (27/02/2024 → 01/10/2024) | — | ⏳ **Cần làm** | Ước tính ~1–1,5 ngày |
-| Crawl lại ~3 tháng cuối trước khi chốt dataset | — | ⏳ **Cần làm** | Tỉ lệ có KQ đã tụt còn 88,8% ở 09–10/2026 (§3.3) |
+| Crawl đợt 2 (27/02/2024 → 01/10/2024) | 30/11–01/12 | ✅ Xong | 489.242 bản ghi, đủ 218 ngày × 3 nguồn (Việc 20) |
+| Crawl lại TBMT 01/07 → 02/10/2026 | 30/11 | ✅ Xong | 35.894 bản ghi; gói có KQ ở 09/2026: 88,8% → 96,8% (§3.3) |
+| Chạy lại pipeline trên dataset final | 02/12 | ✅ Xong | 1.390.405 gói thầu; LightGBM R² test 0,168; 1.162 gói đồng thuận 3/3 (Việc 21) |
 
 ---
 
@@ -184,90 +185,112 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 
 ---
 
+### 30/11 – 02/12/2026 — Crawl đợt 2 và dataset final
+
+**Việc 20. Crawl đợt 2 + crawl lại TBMT** (trên workstation, giờ lấy từ checkpoint)
+
+| Phần | Bắt đầu → kết thúc | Bản ghi |
+|---|---|---|
+| KQLCNT 27/02 → 01/10/2024 | 30/11 15:48 → 01/12 01:00 | 187.847 |
+| TBMT crawl lại 01/07 → 02/10/2026 | 30/11 15:58 → 17:44 | 35.894 |
+| TBMT 27/02 → 01/10/2024 | 30/11 17:44 → 23:24 | 115.383 |
+| KHLCNT 27/02 → 01/10/2024 | 30/11 23:24 → 01/12 08:30 | 186.012 |
+
+- **Lệch so với D2 ban đầu:** từ 15:58 ngày 30/11 đến 01:00 ngày 01/12 chạy **2 tiến trình song song** (D2 gốc: 1 tiến trình), tổng tải ~1,1 request/giây. Report cần ghi đúng điều này.
+- Có 1 `ReadTimeout` (30/11 20:29), thử lại thành công. Không ngày nào lệch giữa số bản ghi lấy được và tổng server báo; checkpoint đủ 949 ngày liên tục × 3 nguồn.
+- 4 thư mục raw chỉ chứa 1 dòng lỗi 405 (trước khi đổi domain), parse tự bỏ qua.
+
+**Việc 21. Chạy lại pipeline trên dataset final** (02/12)
+- Lần `all` lúc 09:12 bị ngắt ở bước anomaly (parse, clean, EDA đã xong); 20:14 chạy lại `model` rồi `report`, xong 20:33. Đặt `PYTHONUTF8=1` để hết lỗi ghi log tiếng Việt trên Windows (chỉ ảnh hưởng log, không ảnh hưởng số liệu).
+- Kết quả 24 tháng cũ lưu ở `reports/_archive_24m_20261012/` (không commit).
+
+---
+
 ## 3. Kết quả
+
+Số liệu dataset final (02/12/2026). Cột "24 tháng" là lần chạy 12/10/2026, để đối chiếu với slide progress.
 
 ### 3.1. Dataset
 
-| Chỉ số | Giá trị |
-|---|---|
-| Phạm vi thời gian | 02/10/2024 – 02/10/2026 (24 tháng) |
-| Bản ghi notify thô (TBMT + KQLCNT) | 1.254.549 |
-| Bị loại do trùng `ma_tbmt` | 0 |
-| KHLCNT sau dedupe | 802.186 (loại 2) |
-| Tỉ lệ join KHLCNT | 96,9% |
-| Bị loại vì không phải NSNN (`planType = KHAC`) | 145.560 |
-| **Gói thầu cuối cùng** | **1.108.989** (56 cột) |
-| Đã có kết quả (giá trúng) | 1.070.058 (96,5%) |
-| Có dấu hiệu vốn vay (heuristic) | 504 |
-| Tổng giá gói thầu | ≈ 3.488.140 tỷ đồng |
+| Chỉ số | Final | 24 tháng |
+|---|---|---|
+| Phạm vi thời gian (ngày đăng tải) | 27/02/2024 – 02/10/2026 | 02/10/2024 – 02/10/2026 |
+| Bản ghi notify thô (TBMT + KQLCNT) | 1.593.673 | 1.254.549 |
+| Bị loại do trùng `ma_tbmt` (chủ yếu do crawl lại TBMT) | 35.650 | 0 |
+| KHLCNT sau dedupe | 988.198 | 802.186 |
+| Tỉ lệ join KHLCNT | 98,4% | 96,9% |
+| Bị loại vì không phải NSNN | 167.618 | 145.560 |
+| **Gói thầu cuối cùng** | **1.390.405** | 1.108.989 |
+| Đã có kết quả (giá trúng) | 1.348.771 (97,0%) | 1.070.058 (96,5%) |
+| Có dấu hiệu vốn vay (heuristic) | 605 | 504 |
+| Tổng giá gói thầu (tỷ đồng) | ≈ 4.154.832 | ≈ 3.488.140 |
 
-**Field thiếu:** `thoi_gian_thuc_hien_hop_dong` 100% (do D4); `ten_du_an` 3,3%; `tinh_thanh` 2,8% (chủ yếu "Toàn quốc" 4.754 gói và "Ngoài lãnh thổ Việt Nam" 571 gói); `so_nha_thau_tham_du` 2,1%; các field còn lại 0%.
+**Field thiếu:** `thoi_gian_thuc_hien_hop_dong` 100% (D4); `gia_trung_thau`, `nha_thau_trung_thau` 3,0% (gói chưa có KQ); `tinh_thanh` 1,8%; `ten_du_an` 1,7%; `so_nha_thau_tham_du` 1,6%; còn lại 0%.
 
-**Bất hợp lệ / outlier (được gắn cờ):** `gia_trung_thau ≤ 0`: 106 · `gia_trung_thau > gia_goi_thau`: 2.450 · tỉ lệ < 0,3: 3.787 · tỉ lệ > 1,2: 839.
+**Bất hợp lệ / outlier:** `gia_trung_thau ≤ 0`: 119 · `gia_trung_thau > gia_goi_thau`: 3.211 · tỉ lệ < 0,3: 4.797 · tỉ lệ > 1,2: 1.088.
 
 ### 3.2. EDA
 
-- **Địa lý:** top 5 tỉnh (Hà Nội, Hồ Chí Minh, Hải Phòng, Hưng Yên, Ninh Bình) chiếm 38,0% số gói.
-- **Lĩnh vực:** Tư vấn 45%, Hàng hoá 25%, Xây lắp 16%, Phi tư vấn 14%.
-- **Mùa vụ:** đỉnh tháng 12/2025; tháng 12 chiếm 12,3% số gói.
-- **Hình thức:** Chỉ định thầu 74% số gói nhưng chỉ 12,2% tổng giá trị; Cạnh tranh 24%.
-- **Tiết kiệm:** 68,8% gói tiết kiệm < 1%; trung vị Cạnh tranh 1,9%, Chỉ định thầu 0,0%.
-- **Cạnh tranh:** trong đấu thầu cạnh tranh, 51,9% gói chỉ có 1 nhà thầu; tiết kiệm trung vị 0,7% (1 nhà thầu) so với 7,0% (≥ 2 nhà thầu).
-- **Tập trung:** 13,0% trong 30.839 bên mời thầu (≥ 5 gói) có HHI > 0,25. Nhà thầu có mặt trong nhiều gói trúng nhất: VNPT (3.506 gói, tính cả liên danh / trúng một phần).
+- **Địa lý:** top 5 tỉnh (Hà Nội, Hồ Chí Minh, Hải Phòng, Ninh Bình, Hưng Yên) chiếm 38,3% số gói.
+- **Lĩnh vực:** Tư vấn 45%, Hàng hoá 24%, Xây lắp 16%, Phi tư vấn 14%.
+- **Mùa vụ:** đỉnh tháng 12/2025. ⚠️ `eda_insights.md` ghi "tháng 6 chiếm 10,7%": **không dùng**, vì tháng 3–9 xuất hiện 3 lần còn tháng 10–2 chỉ khoảng 2 lần. Tính trung bình mỗi tháng lịch (03/2024–09/2026): cao nhất là **tháng 12 (12,7%)**, rồi 11 (10,6%), 6 (9,2%); thấp nhất tháng 2 (4,4%).
+- **Hình thức:** Chỉ định thầu 71% số gói nhưng chỉ 11,2% tổng giá trị; Cạnh tranh 26%.
+- **Trước / từ 04/08/2025 (Nghị định 214/2025):** Chỉ định thầu 63,3% → 79,1% số gói, Cạnh tranh 34,8% → 18,0%; tiết kiệm trung vị nhóm Cạnh tranh 2,0% → 1,9%. Chỉ là mô tả: hai giai đoạn khác nhau về tháng trong năm và có thể có yếu tố khác, chưa kết luận được nguyên nhân là nghị định.
+- **Tiết kiệm:** 68,3% gói tiết kiệm < 1%; trung vị Cạnh tranh 2,0%, Chỉ định thầu 0,0%.
+- **Cạnh tranh:** trong đấu thầu cạnh tranh, 52,4% gói chỉ có 1 nhà thầu; tiết kiệm trung vị 0,7% (1 nhà thầu) so với 7,4% (≥ 2 nhà thầu).
+- **Tập trung:** 13,0% trong 35.169 bên mời thầu (≥ 5 gói) có HHI > 0,25. Nhà thầu có mặt trong nhiều gói trúng nhất: Bảo hiểm Bảo Việt (3.838 gói; lần 24 tháng là VNPT).
 
 ### 3.3. Kiểm tra độ lệch dữ liệu ở các tháng gần đây (yêu cầu của `team-plan.md`)
 
-Tỉ lệ gói có kết quả theo tháng đăng TBMT (tính từ `packages.parquet`):
+| Tháng đăng | % có KQ (tất cả) | % có KQ (riêng TBMT) | Tất cả, lần 24 tháng |
+|---|---|---|---|
+| 02/2024 – 02/2026 | 95,9 – 97,9 | 88,3 – 92,0 | 95,9 – 97,9 (từ 10/2024) |
+| 03 – 06/2026 (không crawl lại) | 96,9 – 97,6 | 86,9 – 88,9 | 95,9 – 97,9 |
+| 07 – 08/2026 (crawl lại) | 97,7 | 89,2 – 89,7 | 08/2026: 95,6 |
+| **09/2026** (crawl lại) | 96,8 | **83,5** | 88,8 |
+| **10/2026**, đến 02/10 (crawl lại) | 96,4 | **72,4** | 88,9 |
 
-| Giai đoạn | % gói có KQ |
-|---|---|
-| 10/2024 – 07/2026 | 95,9% – 97,9% (ổn định) |
-| 08/2026 | 95,6% |
-| **09/2026** | **88,8%** |
-| **10/2026 (đến 02/10)** | **88,9%** |
-
-→ Đúng như cảnh báo ở D2: gói đăng gần ngày crawl chưa có KQ, sẽ thiếu vĩnh viễn nếu không crawl lại. **Cần crawl lại từ ~01/07/2026** (dư một chút so với 3 tháng để chắc).
+→ Crawl lại có tác dụng, nhưng **TBMT tháng 09–10/2026 vẫn thiếu kết quả** so với mức ~90%. Tỉ lệ gộp che mất điều này vì KQLCNT luôn ~99%. Ghi vào phần hạn chế.
 
 ### 3.4. Bài toán 1 — dự đoán % tiết kiệm
 
-300.000 dòng được lấy mẫu; train 203.694, test 96.306 (đăng sau 02/04/2026). Feature: `linh_vuc, tinh_thanh, hinh_thuc_raw, plan_type, phuong_thuc, log_gia_goi, nam, thang_trong_nam, qua_mang`.
+300.000 dòng được lấy mẫu; train 221.620, test 78.380 (đăng sau 02/04/2026). Feature: `linh_vuc, tinh_thanh, hinh_thuc_raw, plan_type, phuong_thuc, log_gia_goi, nam, thang_trong_nam, qua_mang`.
 
 | Model | test RMSE | test MAE | test R² | cv R² (5-fold) |
 |---|---|---|---|---|
-| Median (tham chiếu) | 0,0615 | **0,0231** | −0,162 | −0,145 |
-| Linear Regression | 0,0545 | 0,0302 | 0,087 | 0,166 |
-| Random Forest | 0,0532 | 0,0277 | 0,128 | 0,220 |
-| **LightGBM** | **0,0525** | 0,0268 | **0,153** | **0,228** |
+| Median (tham chiếu) | 0,0644 | **0,0243** | −0,164 | −0,152 |
+| Linear Regression | 0,0568 | 0,0312 | 0,096 | 0,163 |
+| Random Forest | 0,0552 | 0,0287 | 0,146 | 0,221 |
+| **LightGBM** | **0,0545** | 0,0280 | **0,168** | **0,226** |
 
-- Feature quan trọng nhất: `log_gia_goi` (RF 0,31 · LightGBM 0,31), `tinh_thanh` (0,16 · 0,24), `hinh_thuc_raw`, `qua_mang`, `thang_trong_nam`.
-- **Đọc kết quả cho đúng:** mô hình thắng baseline về RMSE và R², nhưng **MAE của baseline "luôn đoán trung vị" (0,0231) vẫn thấp hơn cả 3 mô hình**. Lý do: phân phối tiết kiệm lệch mạnh, 68,8% gói < 1%, và baseline đoán gần 0 nên đúng với đa số gói. R² 0,15 là mức khiêm tốn, cần nói rõ trong report, không nên trình bày như mô hình "dự đoán tốt".
+- Feature quan trọng nhất theo mô hình: `log_gia_goi` (RF 0,30 · LightGBM 0,29), `tinh_thanh` (0,16 · 0,25). Theo permutation trên LightGBM thì `qua_mang` đứng đầu, rồi `hinh_thuc_raw`.
+- **Đọc kết quả cho đúng:** mô hình thắng baseline về RMSE và R², nhưng **MAE của baseline trung vị vẫn thấp hơn cả 3 mô hình** (phân phối lệch mạnh, 68,3% gói tiết kiệm < 1%). R² ~0,17 là khiêm tốn, không trình bày như mô hình "dự đoán tốt".
 
 ### 3.5. Bài toán 2 — điểm bất thường thống kê
 
-1.065.432 gói có kết quả; mỗi thuật toán gắn cờ top 5% = 53.272 gói.
+1.342.885 gói có kết quả; mỗi thuật toán gắn cờ top 5% = 67.144 gói.
 
-| Số thuật toán đồng thuận | Số gói |
-|---|---|
-| 0 | 921.590 |
-| 1 | 128.771 |
-| 2 | 14.168 |
-| 3 | **903** |
+| Số thuật toán đồng thuận | Số gói | 24 tháng |
+|---|---|---|
+| 0 | 1.162.172 | 921.590 |
+| 1 | 161.156 | 128.771 |
+| 2 | 18.395 | 14.168 |
+| 3 | **1.162** | 903 |
 
 | Cặp | Jaccard (gói bị gắn cờ) | Spearman (điểm) |
 |---|---|---|
-| Rule-based ↔ Isolation Forest | 0,058 | 0,072 |
-| Rule-based ↔ LOF | 0,017 | −0,076 |
-| Isolation Forest ↔ LOF | 0,095 | 0,276 |
+| Rule-based ↔ Isolation Forest | 0,052 | 0,088 |
+| Rule-based ↔ LOF | 0,019 | −0,073 |
+| Isolation Forest ↔ LOF | 0,104 | 0,284 |
 
-- Số liệu sau khi sửa ở Việc 17. So với lần chạy trước (1.173 gói đồng thuận 3/3): 596 gói có mặt ở cả hai lần; tập gắn cờ của từng thuật toán trùng 80,5% (rule-based), 83,6% (Isolation Forest), 64,4% (LOF). `repeat_winner` = 26,6% số gói.
-- Ba thuật toán **ít trùng nhau**: mỗi cái bắt một kiểu tín hiệu khác. Trong tập rule-based gắn cờ, 100% là gói có 1 nhà thầu; trong tập LOF gắn cờ, 74,6% là chỉ định thầu (so với 76,0% toàn bộ), nên LOF gần như không chọn theo tín hiệu cạnh tranh (nhiều khả năng bắt các gói có đặc trưng hiếm; chưa kiểm chứng).
-- Top 10 gói thầu (đồng thuận 3/3) đều thuộc **2 cặp bên mời thầu–nhà thầu** (không đổi so với lần chạy trước), mỗi cặp khoảng 15 gói của bên mời thầu đó trong 180 ngày, tỉ lệ giá trúng ≈ 99–100%. Chi tiết trong `reports/report_assets.md`, `reports/tables/anomaly_top.csv`.
+- Ba thuật toán **ít trùng nhau** (như lần trước). Rule-based: 100% gói bị gắn cờ có 1 nhà thầu. LOF: 72,0% là chỉ định thầu (toàn bộ: 72,9%), nên gần như không chọn theo tín hiệu cạnh tranh. `repeat_winner` = 27,9% số gói.
+- Danh sách top 20 **thay đổi nhiều**: chỉ 4/20 gói trùng với lần 24 tháng. Top 10 giờ thuộc **5 cặp bên mời thầu–nhà thầu** (trước là 2), 5–12 gói thắng trong 180 ngày, tỉ lệ giá trúng 98,8–99,9%. Slide nào nêu ví dụ cụ thể phải lấy lại từ `reports/tables/anomaly_top.csv`.
 - ⚠️ Đây là **điểm bất thường thống kê**, không phải kết luận vi phạm. Bước *đối chiếu định tính với tin thanh tra/kiểm toán công khai* vẫn để trống (R5 bổ sung).
 
 ### 3.6. Tuỳ chọn — K-means và network
 
-- **K-means:** k tốt nhất = 3, silhouette 0,735. Hai cụm lớn: 233.043 gói (hàng hoá, cạnh tranh, tiết kiệm trung vị 1,9%) và 837.014 gói (tư vấn, 97,1% chỉ định thầu). **Cụm thứ 3 chỉ có 1 gói** (xem vấn đề #3).
-- **Network (Louvain):** 184.091 nút, 690.357 cạnh, 1.752 cộng đồng, trong đó 178 cộng đồng có ≥ 2 bên mời thầu (trước Việc 17: 230.403 nút, 593.576 cạnh; nút giảm vì chuỗi ghép và UUID không còn là nút riêng, cạnh tăng vì mỗi thành viên liên danh có cạnh riêng). Nhiều cộng đồng "khép kín" (tỉ lệ khép kín 1,0), điển hình: 1 nhà thầu cung cấp cho nhiều trường học / chi cục cùng địa bàn.
+- **K-means:** k tốt nhất = 3, silhouette 0,725, nhưng **cụm thứ 3 vẫn chỉ có 1 gói** (vấn đề #3 chưa sửa), nên chưa dùng số này trong report. Hai cụm lớn: 1.010.006 gói (tư vấn, 97,3% chỉ định thầu) và 338.764 gói (hàng hoá, cạnh tranh, tiết kiệm trung vị 2,0%).
+- **Network (Louvain):** 200.116 nút, 816.614 cạnh, 1.627 cộng đồng, trong đó 171 cộng đồng có ≥ 2 bên mời thầu (123 trong số này khép kín hoàn toàn, tỉ lệ 1,0).
 
 ---
 
@@ -275,15 +298,17 @@ Tỉ lệ gói có kết quả theo tháng đăng TBMT (tính từ `packages.par
 
 | # | Vấn đề | Mức | Hướng xử lý |
 |---|---|---|---|
-| 1 | KQ bị thiếu ở 09–10/2026 (88,8% so với ~97%) | **Cao**, chặn dataset final | Xoá checkpoint của các ngày từ ~01/07/2026 trong `data/checkpoint.sqlite`, crawl lại với `--start/--end`; `dedupe_notices` tự giữ bản ở bước xa nhất. Sau đó chạy lại `clean` và kiểm tra lại bảng §3.3 |
-| 2 | Chưa crawl đợt 2: 27/02/2024 → 01/10/2024 (D2 chốt lại 28/11, Việc 18) | **Cao**, chặn dataset final | Config đã đặt `start_date`/`end_date`; chạy `crawl --sources kqlcnt` và `crawl --sources tbmt,khlcnt` ở 2 pane (~1 ngày); checkpoint bỏ qua phần đã có. Làm cùng lượt với #1 |
-| 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,735 | Trung bình | Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
+| 1 | ~~KQ bị thiếu ở 09–10/2026~~ | Thấp | ✅ Đã crawl lại (Việc 20). Còn lại: TBMT 09–10/2026 mới đạt 83,5% / 72,4%, ghi vào hạn chế (§3.3) |
+| 2 | ~~Chưa crawl đợt 2~~ | — | ✅ Đã xong 01/12/2026 (Việc 20) |
+| 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,725 (chưa sửa; lần 24 tháng: 0,735) | Trung bình | Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
 | 4 | ~~Tên nhà thầu còn hậu tố kiểu `(LOẠI HÌNH DOANH NGHIỆP: CÔNG TY TNHH)` (thấy ở top nhà thầu, 3.340 gói)~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit), xem Việc 17. Hậu tố chỉ là phần nhỏ; lỗi chính là `wins_in_window` gán lệch dòng |
-| 5 | Outlier giá chưa quyết định xử lý (2.450 gói giá trúng > giá gói; 106 gói giá ≤ 0) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |
-| 6 | Regression R² thấp (0,153), baseline trung vị thắng về MAE | Thấp | Thử `target: log_gia_trung`; thử phân loại "có tiết kiệm / không"; ghi rõ hạn chế (thiếu `thoi_gian_thuc_hien`, D4) |
+| 5 | Outlier giá chưa quyết định xử lý (3.211 gói giá trúng > giá gói; 119 gói giá ≤ 0) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |
+| 6 | Regression R² thấp (0,168), baseline trung vị thắng về MAE | Thấp | Thử `target: log_gia_trung`; thử phân loại "có tiết kiệm / không"; ghi rõ hạn chế (thiếu `thoi_gian_thuc_hien`, D4) |
 | 7 | Anomaly: 3 phương pháp ít đồng thuận; chưa có đối chiếu định tính | Thấp | R5 tìm vài vụ có tin thanh tra/kiểm toán công khai để đối chiếu; trình bày theo "tín hiệu" chứ không "vi phạm" |
 | 8 | ~~`readme.txt` dòng 94 có `li` thừa (commit `6798c5b`) và ghi "19 test" trong khi thực tế 27 test~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit) |
 | 9 | Written report chưa viết | — | Dùng `reports/report_assets.md` + §3 nhật ký này làm nguyên liệu |
+| 10 | Câu mùa vụ trong `eda_insights.md` ("tháng 6 chiếm 10,7%") bị lệch do số tháng không đều | Trung bình | Sửa `src/eda/insights.py` tính trung bình theo tháng lịch; trước đó dùng số ở §3.2 |
+| 11 | Dòng ghi nguồn trên hình và `report_assets.md` vẫn là `mpi.gov.vn` | Thấp | Sửa `src/eda/plots.py`, `src/report/build_report.py` rồi chạy lại `eda`, `report` |
 
 ---
 
@@ -293,10 +318,10 @@ Tỉ lệ gói có kết quả theo tháng đăng TBMT (tính từ `packages.par
 |---|---|
 | Khảo sát Phase 0 | `reports/phase0/probe_results.json`, `reports/phase0_feasibility.md` |
 | Thống kê crawl | `logs/workstation/crawl_stats_20261002_174150.json`, `logs/workstation/full_crawl.log` |
-| Parse / clean / model | `logs/parse_raw_*.log`, `clean_raw_*.log`, `model_raw_*.log` (12/10) |
+| Parse / clean / model | `logs/parse_raw_*.log`, `clean_raw_*.log`, `model_raw_*.log` (12/10); `all_raw_20261202_*.log`, `model_raw_20261202_*.log` (final) |
 | Chất lượng dữ liệu | `reports/data_quality.md` |
 | Kết quả EDA, model, anomaly | `reports/report_assets.md`, `reports/tables/*.csv|json`, `reports/figures/*.png` |
-| Tỉ lệ có KQ theo tháng (§3.3) | tính trực tiếp từ `data/processed/packages.parquet` (12/10) |
+| Tỉ lệ có KQ theo tháng (§3.3) | tính trực tiếp từ `data/processed/packages.parquet` (02/12) |
 
 ```bash
 # Tái lập từ dữ liệu raw đã có
