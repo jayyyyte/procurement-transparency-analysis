@@ -1,7 +1,7 @@
 # Nhật ký làm việc (Work Log)
 
 **Project:** Vietnam Procurement Transparency Analysis — IT4142E, SOICT – HUST
-**Phạm vi nhật ký:** 25/09/2026 → 02/12/2026 · **Cập nhật lần cuối:** 02/12/2026
+**Phạm vi nhật ký:** 25/09/2026 → 03/12/2026 · **Cập nhật lần cuối:** 03/12/2026
 **Cách dùng:** mỗi mốc có *việc đã làm → cách làm → kết quả → commit*. Phần cuối là các vấn đề còn mở. Khi có việc mới, thêm một mục ở cuối §2 và cập nhật §1, §4.
 
 > Các thư mục `data/raw/`, `data/interim/`, `data/processed/`, `logs/`, `reports/figures/`, `reports/tables/` bị `.gitignore`, nên **không có trong repo**. Số liệu kết quả bên dưới được ghi lại ở đây để không mất khi dữ liệu bị sinh lại. Nguồn của từng con số xem §5.
@@ -21,6 +21,8 @@
 | Crawl đợt 2 (27/02/2024 → 01/10/2024) | 30/11–01/12 | ✅ Xong | 489.242 bản ghi, đủ 218 ngày × 3 nguồn (Việc 20) |
 | Crawl lại TBMT 01/07 → 02/10/2026 | 30/11 | ✅ Xong | 35.894 bản ghi; gói có KQ ở 09/2026: 88,8% → 96,8% (§3.3) |
 | Chạy lại pipeline trên dataset final | 02/12 | ✅ Xong | 1.390.405 gói thầu; LightGBM R² test 0,168; 1.162 gói đồng thuận 3/3 (Việc 21) |
+| Sao lưu dataset final | 03/12 | ✅ Xong (cùng ổ C:) | 560 file, ~1 GB, khớp SHA-256 (Việc 22) |
+| **Sửa K-means; chốt Bài toán 1** | — | ⏳ Chưa làm | Xem **§4.1** (Việc A, B) |
 
 ---
 
@@ -204,6 +206,13 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 - Lần `all` lúc 09:12 bị ngắt ở bước anomaly (parse, clean, EDA đã xong); 20:14 chạy lại `model` rồi `report`, xong 20:33. Đặt `PYTHONUTF8=1` để hết lỗi ghi log tiếng Việt trên Windows (chỉ ảnh hưởng log, không ảnh hưởng số liệu).
 - Kết quả 24 tháng cũ lưu ở `reports/_archive_24m_20261012/` (không commit).
 
+### 03/12/2026 — Dọn dữ liệu thử và sao lưu
+
+**Việc 22. Dọn output chạy thử, sao lưu dataset final**
+- Xoá output của `--data fixture` và `--data sample` (`data/fixture`, `data/{interim,processed}/{fixture,sample}`, `reports/_fixture`, `reports/_sample`; 9 MB, tạo lại được bằng script). Giữ `data/sample/` (mẫu thật Phase 0, có trong git). 50/50 test vẫn qua.
+- Sao lưu `data/raw`, `data/processed`, `data/checkpoint.sqlite` vào `C:\Users\Tlinh\procurement-backups\final_20261203\` (560 file, ~1 GB). Đã đối chiếu SHA-256 toàn bộ; kiểm tra lại bằng `sha256sum -c SHA256SUMS` trong thư mục đó. Khôi phục: copy thư mục `data/` trong bản sao đè vào repo.
+- ⚠️ Bản sao nằm **cùng ổ vật lý** với repo: chống được xoá nhầm và ghi đè, không chống được hỏng ổ hoặc mất máy. Cần thêm một bản ở ổ ngoài hoặc nơi khác.
+
 ---
 
 ## 3. Kết quả
@@ -296,14 +305,32 @@ Số liệu dataset final (02/12/2026). Cột "24 tháng" là lần chạy 12/10
 
 ## 4. Vấn đề còn mở / việc cần làm
 
+### 4.1. Việc cần làm tiếp (ghi 03/12/2026 — đọc trước khi bắt đầu phiên mới)
+
+Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). File này **vẫn chứa outlier giá**: mọi phân tích dùng giá trúng hoặc % tiết kiệm phải tự lọc `ty_le_trung_thau` trong [0,3; 1,2].
+
+**[ ] Việc A. Sửa K-means** (vấn đề #3; làm được ngay, không phụ thuộc việc B)
+- *Nguyên nhân:* `src/model/clustering.py` chỉ bỏ dòng thiếu `tiet_kiem_pct`, không lọc outlier như `regression_frame` và `anomaly_frame` trong `src/model/features.py`.
+- *Cách sửa:* lọc `ty_le_trung_thau` theo `clean.ratio_outlier_low` / `ratio_outlier_high` trong config, trước `StandardScaler` (khoảng này đã loại luôn `gia_trung_thau ≤ 0`). Thêm test: một dòng cực đoan không được tạo thành cụm riêng.
+- *Xong khi:* không còn cụm 1 gói; `kmeans_clusters.csv`, `kmeans_silhouette.csv`, `report_assets.md` đã sinh lại; §3.6 và #3 đã cập nhật. Silhouette có thể giảm so với 0,725: số cũ cao giả tạo do điểm cực đoan, đừng chỉnh để lấy lại.
+
+**[ ] Việc B. Chốt Bài toán 1: giữ regression hay chuyển sang phân loại gói 1 nhà thầu** (vấn đề #6; **nhóm quyết định**, agent phải hỏi trước khi sửa code, slide hoặc report)
+- *Hiện trạng regression:* R² test 0,168; MAE thua baseline trung vị; 68,3% gói tiết kiệm < 1% (§3.4). `requirements.md` §7.1 đang yêu cầu regression, nên nếu chuyển thì phải sửa cả `requirements.md`, `team-plan.md`, slide. Ngày 19/11/2026 đã đồng ý là có thể bỏ regression, nhưng chưa chốt phương án thay thế.
+- *Phương án đề xuất:* phân loại nhị phân "gói đấu thầu cạnh tranh có chỉ 1 nhà thầu tham dự không?". Chỉ dùng feature biết trước khi mở thầu; `so_nha_thau_tham_du` chỉ làm nhãn. Chỉ xét nhóm Cạnh tranh, vì chỉ định thầu gần như luôn có 1 nhà thầu.
+- *Thử nhanh 19/11/2026 (dữ liệu 24 tháng, code nháp, chưa có trong repo, phải chạy lại trên dataset final):* ROC-AUC LightGBM 0,80 khi thêm lịch sử bên mời thầu, thời gian mời thầu và tín hiệu chia nhỏ gói (0,72 với 9 feature cũ); logistic regression 0,78.
+- *Lưu ý:* feature lịch sử bên mời thầu chỉ được tính từ các gói **trước** thời điểm đăng của gói đang xét, nếu không sẽ leakage.
+- *Xong khi:* quyết định và lý do được ghi vào §2, rồi mới triển khai.
+
+### 4.2. Danh sách vấn đề
+
 | # | Vấn đề | Mức | Hướng xử lý |
 |---|---|---|---|
 | 1 | ~~KQ bị thiếu ở 09–10/2026~~ | Thấp | ✅ Đã crawl lại (Việc 20). Còn lại: TBMT 09–10/2026 mới đạt 83,5% / 72,4%, ghi vào hạn chế (§3.3) |
 | 2 | ~~Chưa crawl đợt 2~~ | — | ✅ Đã xong 01/12/2026 (Việc 20) |
-| 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,725 (chưa sửa; lần 24 tháng: 0,735) | Trung bình | Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
+| 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,725 (chưa sửa; lần 24 tháng: 0,735) | Trung bình | **→ Việc A, §4.1.** Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
 | 4 | ~~Tên nhà thầu còn hậu tố kiểu `(LOẠI HÌNH DOANH NGHIỆP: CÔNG TY TNHH)` (thấy ở top nhà thầu, 3.340 gói)~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit), xem Việc 17. Hậu tố chỉ là phần nhỏ; lỗi chính là `wins_in_window` gán lệch dòng |
 | 5 | Outlier giá chưa quyết định xử lý (3.211 gói giá trúng > giá gói; 119 gói giá ≤ 0) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |
-| 6 | Regression R² thấp (0,168), baseline trung vị thắng về MAE | Thấp | Thử `target: log_gia_trung`; thử phân loại "có tiết kiệm / không"; ghi rõ hạn chế (thiếu `thoi_gian_thuc_hien`, D4) |
+| 6 | Regression R² thấp (0,168), baseline trung vị thắng về MAE | Cần chốt | **→ Việc B, §4.1.** Nếu giữ regression: thử `target: log_gia_trung`; thử phân loại "có tiết kiệm / không"; ghi rõ hạn chế (thiếu `thoi_gian_thuc_hien`, D4) |
 | 7 | Anomaly: 3 phương pháp ít đồng thuận; chưa có đối chiếu định tính | Thấp | R5 tìm vài vụ có tin thanh tra/kiểm toán công khai để đối chiếu; trình bày theo "tín hiệu" chứ không "vi phạm" |
 | 8 | ~~`readme.txt` dòng 94 có `li` thừa (commit `6798c5b`) và ghi "19 test" trong khi thực tế 27 test~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit) |
 | 9 | Written report chưa viết | — | Dùng `reports/report_assets.md` + §3 nhật ký này làm nguyên liệu |

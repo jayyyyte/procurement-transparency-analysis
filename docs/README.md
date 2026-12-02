@@ -13,3 +13,4 @@ Phân tích minh bạch đấu thầu đầu tư công Việt Nam: crawl dữ li
 
 1. `requirements.md` — nắm scope, phased plan (Phase 0 POC bắt buộc trước), data schema
 2. `team-plan.md` — phân công cụ thể theo role
+3. `work-log.md` §4.1 — **việc cần làm tiếp** (người và agent đọc mục này trước khi bắt đầu phiên làm việc mới)
