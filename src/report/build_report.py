@@ -39,7 +39,7 @@ def build(cfg, mode: str, results: dict, logger) -> Path:
     p0 = cfg.root / "reports" / "phase0" / "probe_results.json"
     if p0.exists():
         vol = json.loads(p0.read_text(encoding="utf-8")).get("volume", {}).get("mean_per_day", {})
-        L += [f"Nguồn: muasamcong.mpi.gov.vn (Phase 0: ~{vol.get('tbmt', '?')} TBMT, ~{vol.get('kqlcnt', '?')} KQLCNT, "
+        L += [f"Nguồn: {cfg['crawl']['base_url'].split('//')[-1]} (trước 11/2026: muasamcong.mpi.gov.vn; Phase 0: ~{vol.get('tbmt', '?')} TBMT, ~{vol.get('kqlcnt', '?')} KQLCNT, "
               f"~{vol.get('khlcnt', '?')} KHLCNT đăng mỗi ngày).", ""]
 
     L += ["## 2. Phương pháp", "",
