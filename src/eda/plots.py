@@ -75,16 +75,37 @@ def fig_field(df, cfg, note):
     return _save(fig, cfg, "fig02_linh_vuc", note)
 
 
+def is_complete(starts: pd.DatetimeIndex, freq: str, dates: pd.Series) -> np.ndarray:
+    """Which periods ("M" / "Q", given by their first day) lie fully inside the span of `dates`.
+    The first and last ones usually do not, and a count over 2 days is not comparable with a full month."""
+    p = starts.to_period(freq)
+    return (p.start_time >= dates.min().normalize()) & (p.end_time.normalize() <= dates.max().normalize())
+
+
+def monthly_counts(df: pd.DataFrame) -> pd.Series:
+    """Packages posted per month, complete months only."""
+    m = df.set_index("ngay_dang_tai").resample("MS").size()
+    return m[is_complete(m.index, "M", df["ngay_dang_tai"])]
+
+
 def fig_trend(df, cfg, note):
-    monthly = df.set_index("ngay_dang_tai").resample("MS").size()
+    monthly = monthly_counts(df)
     quarterly = df.set_index("ngay_dang_tai").resample("QS")["gia_goi_thau"].sum() / 1e12
+    full = is_complete(quarterly.index, "Q", df["ngay_dang_tai"])
     fig, axes = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
     axes[0].plot(monthly.index, monthly.values, color=SEQ, linewidth=2)
-    axes[0].set_title("Số gói thầu đăng tải theo tháng")
-    peak = monthly.idxmax()
-    axes[0].annotate(f"cao nhất {peak:%m/%Y}: {monthly.max():,}", (peak, monthly.max()),
-                     xytext=(8, -4), textcoords="offset points", fontsize=8, color=TEXT_2)
-    axes[1].bar(quarterly.index, quarterly.values, width=70, color=SEQ, edgecolor=SURFACE, linewidth=2)
+    axes[0].set_title("Số gói thầu đăng tải theo tháng (chỉ tháng đủ ngày)")
+    if len(monthly):
+        peak = monthly.idxmax()
+        axes[0].annotate(f"cao nhất {peak:%m/%Y}: {monthly.max():,}", (peak, monthly.max()),
+                         xytext=(8, -4), textcoords="offset points", fontsize=8, color=TEXT_2)
+        axes[0].set_ylim(bottom=0)
+    days = (quarterly.index.to_period("Q").end_time.normalize() - quarterly.index).days + 1
+    for mask, color, label in ((full, SEQ, "quý đủ ngày"), (~full, "#b9b8b2", "quý chưa đủ ngày trong dữ liệu")):
+        if mask.any():
+            axes[1].bar(quarterly.index[mask], quarterly.values[mask], width=days[mask], align="edge", color=color,
+                        edgecolor=SURFACE, linewidth=2, label=label)
+    axes[1].legend(fontsize=8, loc="upper left")
     axes[1].set_title("Tổng giá gói thầu theo quý (nghìn tỷ đồng)")
     fig.tight_layout()
     return _save(fig, cfg, "fig03_xu_huong_thoi_gian", note)
@@ -198,8 +219,12 @@ def fig_hhi(df, cfg, note):
 FIGURES = [fig_province, fig_field, fig_trend, fig_method, fig_savings, fig_contractors, fig_bidders, fig_hhi]
 
 
+def source_name(cfg) -> str:
+    return cfg["crawl"]["base_url"].split("//")[-1]
+
+
 def make_all(df: pd.DataFrame, cfg, logger, synthetic: bool) -> list[str]:
-    note = "DỮ LIỆU TỔNG HỢP (synthetic) — chỉ để kiểm thử pipeline" if synthetic else "Nguồn: muasamcong.mpi.gov.vn"
+    note = "DỮ LIỆU TỔNG HỢP (synthetic) — chỉ để kiểm thử pipeline" if synthetic else f"Nguồn: {source_name(cfg)}"
     paths = []
     for fn in FIGURES:
         try:
