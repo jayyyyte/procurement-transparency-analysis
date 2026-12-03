@@ -26,7 +26,7 @@ Các task dưới đây gắn deadline theo 2 mốc này (và theo tuần tươn
 |---|---|---|---|
 | **Data Lead** | **Linh** | Schema design (FR-2), cleaning & integration (FR-3), data quality report, chuẩn hoá domain rule, điều phối chung pipeline dữ liệu, **chốt go/no-go sau Phase 0**, tổng hợp report cuối | Schema, cleaning pipeline, data quality report |
 | **Data Engineer** | _(điền tên)_ | Implement crawler FR-1 cho cả 3 loại (TBMT/KHLCNT/KQLCNT) | Raw data 3 nguồn, crawl log |
-| **AI Engineer — Regression track** | _(điền tên)_ | EDA phần giá/feature (FR-4), implement & so sánh 3 thuật toán regression (mục 7.1) | Model + bảng so sánh metric |
+| **AI Engineer — Classification track** | _(điền tên)_ | EDA phần giá/feature (FR-4), implement & so sánh 3 thuật toán phân loại gói cạnh tranh chỉ có 1 nhà thầu (mục 7.1) | Model + bảng so sánh metric |
 | **AI Engineer — Anomaly track** | _(điền tên)_ | EDA phần tín hiệu bất thường (FR-4), implement & so sánh rule-based/Isolation Forest/LOF (mục 7.2) | Risk scoring model + case cụ thể |
 | **DevOps/Cloud** | _(điền tên)_ | Môi trường & reproducibility, infra crawler, storage setup, automation pipeline, đóng gói cuối cùng | Setup scripts, automation, package cuối |
 
@@ -53,13 +53,16 @@ Các task dưới đây gắn deadline theo 2 mốc này (và theo tuần tươn
 | Fix lỗi crawl phát sinh, bổ sung field thiếu | Liên tục tới khi Data Lead xác nhận dataset final đủ dùng | - |
 | Viết README phần crawl/data source | Trước Final Report | - |
 
-### AI Engineer — Regression track
+### AI Engineer — Classification track
+
+> Trước 03/12/2026 là *Regression track* (dự đoán % tiết kiệm). Nhóm đã đổi Bài toán 1 sang phân loại, xem `requirements.md` §7.1 và `work-log.md` Việc 24.
+
 | Task | Deadline | Output |
 |---|---|---|
 | Research thuật toán, code khung (chạy trên mock/data POC) | Tuần 1-2, song song lúc crawl | Code khung |
 | EDA phần giá/feature trên dataset draft | Ngay khi có dataset draft, **trước Progress Report** | EDA sơ bộ |
-| Train + so sánh Linear Regression / Random Forest / Gradient Boosting (mục 7.1) trên dataset final | Sau khi nhận dataset final; xong trước Final Report ít nhất 1 tuần để còn thời gian viết report | Model + bảng metric |
-| Viết phần regression cho written report + slide | Trước Final Report | - |
+| Train + so sánh Logistic Regression / Random Forest / Gradient Boosting (mục 7.1) trên dataset final | Sau khi nhận dataset final; xong trước Final Report ít nhất 1 tuần để còn thời gian viết report | Model + bảng metric |
+| Viết phần Bài toán 1 (phân loại) cho written report + slide | Trước Final Report | - |
 
 ### AI Engineer — Anomaly track
 | Task | Deadline | Output |

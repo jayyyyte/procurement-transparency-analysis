@@ -26,7 +26,7 @@ Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ
 - Phạm vi: toàn quốc, tất cả lĩnh vực, **gói thầu dùng vốn ngân sách nhà nước** (đầu tư công + chi thường xuyên, định nghĩa ở mục 3.5), khoảng thời gian **3-4 năm gần nhất** (mặc định: 2022-09 → 2026-09, để cấu hình được qua tham số, không hard-code) — kéo dài để có dữ liệu lớn hơn cho phân tích trend & modeling
 - Data cleaning, chuẩn hoá, join 3 nguồn theo mã gói thầu/mã dự án
 - EDA + visualization
-- Modeling: (a) dự đoán giá trúng thầu / % tiết kiệm so với giá gói thầu (regression), (b) phát hiện gói thầu có tín hiệu bất thường về cạnh tranh (anomaly/rule-based scoring) — chi tiết thuật toán ở mục 7
+- Modeling: (a) dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu tham dự (phân loại nhị phân, chốt 03/12/2026 thay cho regression % tiết kiệm), (b) phát hiện gói thầu có tín hiệu bất thường về cạnh tranh (anomaly/rule-based scoring) — chi tiết thuật toán ở mục 7
 - Written report tự động sinh phần số liệu/biểu đồ (không cần tự sinh toàn bộ văn bản báo cáo)
 
 ### 2.2 Out of Scope
@@ -44,7 +44,7 @@ Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ
 | **Phase 1 — Full Crawl** | Crawl toàn bộ TBMT + KHLCNT + KQLCNT theo phạm vi đã chốt | Dataset thô lưu đầy đủ, có log crawl (số record, lỗi, thời gian) |
 | **Phase 2 — Clean & Integrate** | Chuẩn hoá, dedupe, join 3 bảng | Dataset sạch, schema rõ ràng, có data quality report (% thiếu field, outlier) |
 | **Phase 3 — EDA** | Phân tích phân bố theo tỉnh/ngành/thời gian/hình thức lựa chọn nhà thầu | Bộ biểu đồ + insight summary |
-| **Phase 4 — Modeling** | Regression giá trúng thầu + anomaly scoring (xem mục 7) | Model + metrics đánh giá (không chỉ train, phải có validation) |
+| **Phase 4 — Modeling** | Phân loại gói cạnh tranh chỉ có 1 nhà thầu + anomaly scoring (xem mục 7) | Model + metrics đánh giá (không chỉ train, phải có validation) |
 | **Phase 5 — Packaging** | Đóng gói source code, viết README, chuẩn bị số liệu cho written report | Chạy lại được từ đầu theo README trên máy sạch |
 
 ⚠️ **Claude Code không được skip Phase 0.** Nếu crawl thực tế khó hơn dự kiến (JS-heavy, rate-limit gắt, cấu trúc khác mô tả bên dưới), dừng lại và báo cáo thay vì cố gắng ép chạy toàn bộ scope.
@@ -130,7 +130,7 @@ Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ
 - Top nhà thầu theo số gói thầu thắng / tổng giá trị trúng thầu
 
 **FR-5 — Modeling**
-- Model 1 (regression): dự đoán giá trúng thầu hoặc % tiết kiệm, dựa trên đặc trưng gói thầu (lĩnh vực, giá gói thầu, tỉnh, hình thức lựa chọn nhà thầu...). Cần train/test split, báo cáo metric (RMSE/MAE/R²)
+- Model 1 (phân loại nhị phân): dự đoán gói đấu thầu cạnh tranh có đúng 1 nhà thầu tham dự hay không, chỉ dùng thông tin có trước khi mở thầu (đặc trưng gói thầu + lịch sử bên mời thầu). Cần train/test split theo thời gian, báo cáo metric (ROC-AUC, PR-AUC, accuracy, precision, recall, F1). Kết quả là dấu hiệu cạnh tranh thấp, không phải kết luận vi phạm
 - Model 2 (anomaly/risk scoring): kết hợp nhiều tín hiệu (số nhà thầu tham dự = 1, % giá trúng/giá gói bất thường cao, 1 nhà thầu thắng liên tiếp nhiều gói trong thời gian ngắn tại cùng bên mời thầu). Trình bày kết quả dưới dạng **"điểm bất thường thống kê"**, không kết luận vi phạm/gian lận
 - Danh sách thuật toán cụ thể cần thử & so sánh cho từng model: xem **mục 7 — Algorithms to be used**
 - Optional (nếu còn thời gian): network analysis (`networkx`) — đồ thị chủ đầu tư ↔ nhà thầu để tìm cụm bất thường
@@ -164,17 +164,24 @@ Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ
 
 Tiêu chí chấm điểm capstone bao gồm "sự phù hợp & chất lượng của phương pháp được chọn" và "sự chặt chẽ trong đánh giá thực nghiệm" (slide 10 đề bài). Vì vậy mỗi bài toán ML **phải thử ít nhất 2-3 thuật toán và so sánh bằng metric cụ thể** — không chỉ chọn 1 thuật toán rồi dừng.
 
-### 7.1 Bài toán 1 — Dự đoán giá trúng thầu / % tiết kiệm (Regression)
+### 7.1 Bài toán 1 — Dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu (Phân loại nhị phân)
+
+> **Nhóm chốt 03/12/2026**, thay cho regression % tiết kiệm. Lý do: 68,3% gói tiết kiệm < 1%, R² test chỉ 0,168 và MAE thua baseline trung vị (`work-log.md` §3.4). Số nhà thầu tham dự gắn trực tiếp với tính cạnh tranh: tiết kiệm trung vị 0,7% khi có 1 nhà thầu, so với 7,4% khi có từ 2.
+
+- **Câu hỏi:** khi gói vừa được đăng, chưa mở thầu, có đoán được cuối cùng chỉ có 1 nhà thầu tham dự không?
+- **Nhãn:** 1 = đúng 1 nhà thầu, 0 = từ 2 trở lên. Chỉ xét nhóm hình thức Cạnh tranh có số nhà thầu ≥ 1; loại gói ghi 0 hoặc thiếu (chưa mở, huỷ, hoặc hình thức không công bố số này như CGTTRG)
 
 | Thuật toán | Vai trò | Ghi chú |
 |---|---|---|
-| Linear Regression | Baseline | Đơn giản, dễ diễn giải hệ số ảnh hưởng |
-| Random Forest Regressor | Model chính | Xử lý tốt quan hệ phi tuyến, categorical feature |
-| Gradient Boosting (XGBoost/LightGBM) | Model nâng cao (optional nếu còn thời gian) | Thường cho kết quả tốt hơn Random Forest trên tabular data |
+| Lớp đa số; chỉ dùng lịch sử bên mời thầu | Tham chiếu | Mô hình phải hơn cả hai mốc này mới có giá trị |
+| Logistic Regression | Baseline | Đơn giản, dễ diễn giải hệ số ảnh hưởng |
+| Random Forest Classifier | Model chính | Xử lý tốt quan hệ phi tuyến, categorical feature |
+| Gradient Boosting (LightGBM) | Model nâng cao | Thường cho kết quả tốt trên tabular data |
 
-- **Input features:** lĩnh vực, giá gói thầu, tỉnh/thành, hình thức lựa chọn nhà thầu, nguồn vốn (proxy: loại kế hoạch DTPT/TX/DTMS), thời gian thực hiện hợp đồng
-- **Metric so sánh:** RMSE, MAE, R² trên tập test (train/test split hoặc k-fold cross-validation) — trình bày bảng so sánh 3 model cạnh nhau
-- **Feature importance** (từ Random Forest/Gradient Boosting) dùng để giải thích yếu tố ảnh hưởng giá trúng thầu — có giá trị cho phần "kết luận mới" trong written report
+- **Input features:** lĩnh vực, giá gói thầu, tỉnh/thành, hình thức và phương thức lựa chọn nhà thầu, nguồn vốn (proxy: loại kế hoạch DTPT/TX/DTMS), năm, tháng, qua mạng; lịch sử bên mời thầu (tỉ lệ gói 1 nhà thầu, số gói đã mở); tín hiệu chia nhỏ (số gói đăng trong 30 ngày, tỉ trọng giá gói trong kế hoạch). Thời gian thực hiện hợp đồng bị bỏ (D4)
+- **Chống leakage:** số nhà thầu chỉ làm nhãn; không dùng giá trúng hay % tiết kiệm; lịch sử bên mời thầu chỉ tính gói đã **mở thầu trước** lúc gói đang xét được đăng; thời gian mời thầu không nằm trong mô hình chính vì hạn đóng có thể đã bị gia hạn do ít nhà thầu (chỉ báo cáo trong bảng ablation)
+- **Đánh giá:** test = 6 tháng cuối; chọn mô hình bằng cross-validation theo thời gian (5 fold) trong tập train, không chọn trên test. Metric chính là ROC-AUC, kèm PR-AUC, accuracy, precision, recall, F1, Brier — trình bày các mô hình cạnh nhau
+- **Giải thích:** feature importance, permutation importance, ablation theo nhóm đặc trưng — có giá trị cho phần "kết luận mới" trong written report
 
 ### 7.2 Bài toán 2 — Phát hiện gói thầu có tín hiệu bất thường (Anomaly / Risk Scoring)
 
@@ -223,8 +230,8 @@ Tiêu chí chấm điểm capstone bao gồm "sự phù hợp & chất lượng 
 - [ ] Phase 0 hoàn thành với báo cáo rõ ràng: crawl được/không được, field nào lấy được, tốc độ ước tính cho full scope
 - [ ] Dataset cuối cùng có schema đúng mục 3.4, có data quality report
 - [ ] Ít nhất 5 biểu đồ EDA có insight rõ ràng (không chỉ vẽ cho có)
-- [ ] Mỗi bài toán ML (regression, anomaly) có so sánh ít nhất 2 thuật toán theo mục 7, kèm bảng metric — không chỉ implement 1 thuật toán
-- [ ] Model regression có train/test split và báo cáo metric
+- [ ] Mỗi bài toán ML (phân loại gói 1 nhà thầu, anomaly) có so sánh ít nhất 2 thuật toán theo mục 7, kèm bảng metric — không chỉ implement 1 thuật toán
+- [ ] Model phân loại có train/test split theo thời gian, kiểm soát leakage và báo cáo metric
 - [ ] Anomaly scoring có ví dụ cụ thể (list vài gói thầu điểm cao nhất) kèm giải thích tín hiệu
 - [ ] Toàn bộ pipeline chạy lại được từ đầu theo README trên máy sạch
 - [ ] Code có declare rõ mọi thư viện/package bên ngoài đã dùng (yêu cầu bắt buộc của môn học)

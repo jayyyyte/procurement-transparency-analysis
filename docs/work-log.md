@@ -22,7 +22,9 @@
 | Crawl lại TBMT 01/07 → 02/10/2026 | 30/11 | ✅ Xong | 35.894 bản ghi; gói có KQ ở 09/2026: 88,8% → 96,8% (§3.3) |
 | Chạy lại pipeline trên dataset final | 02/12 | ✅ Xong | 1.390.405 gói thầu; LightGBM R² test 0,168; 1.162 gói đồng thuận 3/3 (Việc 21) |
 | Sao lưu dataset final | 03/12 | ✅ Xong (cùng ổ C:) | 560 file, ~1 GB, khớp SHA-256 (Việc 22) |
-| **Sửa K-means; chốt Bài toán 1** | — | ⏳ Chưa làm | Xem **§4.1** (Việc A, B) |
+| Sửa K-means | 03/12 | ✅ Xong | Silhouette 0,678, không còn cụm 1 gói (Việc 23) |
+| Bài toán 1: thay regression bằng phân loại gói 1 nhà thầu | 03/12 | ✅ Xong bước đầu | LightGBM ROC-AUC test 0,800 (Việc 24, §3.4) |
+| **Đưa Bài toán 1 mới vào written report và slide final** | — | ⏳ Chưa làm | Xem **§4.1** (Việc C) |
 
 ---
 
@@ -213,6 +215,26 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 - Sao lưu `data/raw`, `data/processed`, `data/checkpoint.sqlite` vào `C:\Users\Tlinh\procurement-backups\final_20261203\` (560 file, ~1 GB). Đã đối chiếu SHA-256 toàn bộ; kiểm tra lại bằng `sha256sum -c SHA256SUMS` trong thư mục đó. Khôi phục: copy thư mục `data/` trong bản sao đè vào repo.
 - ⚠️ Bản sao nằm **cùng ổ vật lý** với repo: chống được xoá nhầm và ghi đè, không chống được hỏng ổ hoặc mất máy. Cần thêm một bản ở ổ ngoài hoặc nơi khác.
 
+**Việc 23. Sửa K-means** (việc A, §4.1)
+- `src/model/clustering.py` lọc `ty_le_trung_thau` trong [0,3; 1,2] như hai mô hình kia, bỏ 5.885 gói (không chỉ 1 gói cực đoan). Thêm `tests/test_clustering.py` (fail trên code cũ, qua trên code mới); toàn bộ 51 test qua.
+- Chạy lại riêng K-means và bước `report`; regression, anomaly, network không đổi. Kết quả ở §3.6.
+- Mẫu 10.000 gói dùng tính silhouette cũ cũng chứa outlier khác (tiết kiệm −98.799.999), nên 0,725 không có giá trị so sánh.
+
+**Việc 24. Bài toán 1: thay regression bằng phân loại gói chỉ có 1 nhà thầu** (việc B, §4.1; **nhóm đã chốt 03/12/2026**)
+- *Lý do:* 68,3% gói tiết kiệm < 1%, regression có R² test 0,168 và MAE thua baseline trung vị. Số nhà thầu gắn trực tiếp với tính cạnh tranh và có nhãn thật để kiểm chứng.
+- *Code:* thêm `src/model/single_bidder.py` và `single_bidder_frame` trong `src/model/features.py`; xoá `src/model/regression.py` (còn trong lịch sử git). `config.yaml`: thêm `history_prior_weight`, bỏ `target`, `use_bidder_count`, `max_train_rows` (giờ dùng toàn bộ dữ liệu, không lấy mẫu).
+- *Chống leakage:* lịch sử bên mời thầu chỉ tính gói đã mở thầu trước lúc đăng; ngày mở thầu nhập sai (sớm hơn ngày đăng) được kéo về ngày đăng để gói không thấy nhãn của chính nó (phòng hờ, dữ liệu hiện tại không có trường hợp nào); gói mở thầu sau mốc chia 02/04/2026 bị bỏ khỏi train (2.625 gói). Thời gian mời thầu **không dùng** trong mô hình chính, chỉ có ở bảng ablation.
+- *Chọn mô hình:* theo ROC-AUC của cross-validation theo thời gian trong tập train. `regression.py` cũ chọn theo kết quả trên test, nên đây cũng là một sửa đổi về phương pháp.
+- *Kiểm tra:* thêm `tests/test_single_bidder.py` (4 test, trong đó có so lịch sử với cách tính vét cạn); toàn bộ 55 test qua. Chạy `all --data fixture` hết pipeline; trên fixture, nơi số nhà thầu không phụ thuộc bên mời thầu, AUC ra 0,50–0,55, đúng như mong đợi khi không có leakage.
+- *Dữ liệu thật:* chỉ chạy lại Bài toán 1 và bước `report`. Kết quả regression cũ (bảng, hình, `report_assets.md`) chuyển vào `reports/_archive_regression_20261203/` (không commit).
+- *Tài liệu đã sửa:* `requirements.md` (§2.1, §2.3, FR-5, §7.1, §10), `team-plan.md`, `requirements_specification.docx` (v2.2), `diagram1_kien_truc_he_thong.png`, `diagram2_luong_tich_hop_du_lieu.png`, `phase0_feasibility.md` (D4), `README.md`, `docs/README.md`, `readme.txt`. Slide và script progress giữ nguyên vì là bản đã dùng cho mốc giữa kỳ.
+
+**Việc 25. Sửa sơ đồ 3** — `diagram3_luong_crawler.png` (và bản trong `requirements_specification.docx`) ghi "Gọi API (GET)"; sửa thành **POST**, đúng với `src/crawler/sources.py`.
+
+**Việc 26. Sơ đồ kiến trúc bản tiếng Anh, chi tiết hơn** — `docs/diagram_system_design/diagram1_system_architecture_en.png` (slide, báo cáo) và `.pdf` (vector, để in). Sửa chữ trong file `.html` cùng tên rồi chạy `python scripts/render_diagram.py` (cần Chrome hoặc Edge). Bản tiếng Việt giữ lại cho `requirements_specification.docx`.
+
+**Việc 27. Gói report mới cho GitHub release** — `dist/share_20261203/` gồm `reports_20261203.zip` (Bài toán 1 và K-means mới) và `SHA256SUMS.txt`. Dataset không đổi (SHA-256 trùng với release `data-20261202`), nên chỉ cần thay 2 file này trên release.
+
 ---
 
 ## 3. Kết quả
@@ -261,19 +283,35 @@ Số liệu dataset final (02/12/2026). Cột "24 tháng" là lần chạy 12/10
 
 → Crawl lại có tác dụng, nhưng **TBMT tháng 09–10/2026 vẫn thiếu kết quả** so với mức ~90%. Tỉ lệ gộp che mất điều này vì KQLCNT luôn ~99%. Ghi vào phần hạn chế.
 
-### 3.4. Bài toán 1 — dự đoán % tiết kiệm
+### 3.4. Bài toán 1 — dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu
 
-300.000 dòng được lấy mẫu; train 221.620, test 78.380 (đăng sau 02/04/2026). Feature: `linh_vuc, tinh_thanh, hinh_thuc_raw, plan_type, phuong_thuc, log_gia_goi, nam, thang_trong_nam, qua_mang`.
+Kết quả 03/12/2026. 338.651 gói cạnh tranh có số nhà thầu ≥ 1 (55,1% chỉ có 1 nhà thầu). Train 285.396 (54,4%), test 50.630 gói đăng sau 02/04/2026 (59,4%). 13 feature (danh sách ở `requirements.md` §7.1).
 
-| Model | test RMSE | test MAE | test R² | cv R² (5-fold) |
-|---|---|---|---|---|
-| Median (tham chiếu) | 0,0644 | **0,0243** | −0,164 | −0,152 |
-| Linear Regression | 0,0568 | 0,0312 | 0,096 | 0,163 |
-| Random Forest | 0,0552 | 0,0287 | 0,146 | 0,221 |
-| **LightGBM** | **0,0545** | 0,0280 | **0,168** | **0,226** |
+| Mô hình | CV ROC-AUC | Test ROC-AUC | Test PR-AUC | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|---|---|---|
+| Lớp đa số (tham chiếu) | 0,500 | 0,500 | 0,594 | 0,594 | 0,594 | 1,000 | 0,745 |
+| Chỉ lịch sử bên mời thầu (tham chiếu) | 0,716 | 0,766 | 0,811 | 0,717 | 0,746 | 0,792 | 0,769 |
+| Logistic Regression | 0,747 | 0,788 | 0,837 | 0,718 | 0,747 | 0,794 | **0,770** |
+| Random Forest | 0,761 | **0,800** | 0,847 | 0,725 | **0,803** | 0,711 | 0,754 |
+| **LightGBM** (chọn theo CV) | **0,764** | **0,800** | 0,847 | **0,726** | 0,799 | 0,721 | 0,758 |
 
-- Feature quan trọng nhất theo mô hình: `log_gia_goi` (RF 0,30 · LightGBM 0,29), `tinh_thanh` (0,16 · 0,25). Theo permutation trên LightGBM thì `qua_mang` đứng đầu, rồi `hinh_thuc_raw`.
-- **Đọc kết quả cho đúng:** mô hình thắng baseline về RMSE và R², nhưng **MAE của baseline trung vị vẫn thấp hơn cả 3 mô hình** (phân phối lệch mạnh, 68,3% gói tiết kiệm < 1%). R² ~0,17 là khiêm tốn, không trình bày như mô hình "dự đoán tốt".
+| Nhóm đặc trưng (LightGBM) | Test ROC-AUC |
+|---|---|
+| Thông tin gói thầu (9 feature, trong đó `qua_mang` luôn = 1 nên không có tác dụng) | 0,727 |
+| + lịch sử bên mời thầu | 0,799 |
+| + tín hiệu chia nhỏ = mô hình chính | 0,800 |
+| + thời gian mời thầu (có thể leakage, không dùng) | 0,812 |
+
+- **Phân nhóm rủi ro:** 10% gói có xác suất dự đoán cao nhất: 93,7% thật sự chỉ có 1 nhà thầu; 10% thấp nhất: 17,6%. Tỉ lệ tăng đều qua 10 nhóm.
+- **Feature quan trọng nhất** (permutation, mức giảm ROC-AUC): tỉ lệ gói 1 nhà thầu trong quá khứ của bên mời thầu 0,183; tỉnh 0,043; lĩnh vực 0,026. Tín hiệu chia nhỏ gói gần như không đóng góp, đừng trình bày như một phát hiện.
+- **Đọc kết quả cho đúng:**
+  - Random Forest và LightGBM ngang nhau; mô hình chỉ hơn mốc "chỉ lịch sử bên mời thầu" 0,034 AUC.
+  - F1 ở ngưỡng 0,5 chỉ nhỉnh hơn lớp đa số và thấp hơn mốc lịch sử, nên dùng ROC-AUC làm số đo chính.
+  - Xác suất dự đoán thấp hơn thực tế ở cả 10 nhóm, vì tỉ lệ 1 nhà thầu tăng từ 54,4% (train) lên 59,4% (test). Giai đoạn test nằm sau Nghị định 214/2025; chưa kết luận được đó là nguyên nhân.
+  - 10,9% gói test thuộc bên mời thầu chưa có lịch sử: AUC 0,741, so với 0,805 ở nhóm có lịch sử.
+  - Đây là quan hệ dự đoán, không phải nhân quả. Chỉ có 1 nhà thầu là dấu hiệu cạnh tranh thấp, **không phải bằng chứng vi phạm**.
+
+**Regression % tiết kiệm (đã thay, giữ để giải thích trong report vì sao đổi hướng).** 300.000 dòng lấy mẫu, test 78.380 gói: LightGBM R² 0,168, RMSE 0,0545, MAE 0,0280; baseline trung vị có MAE 0,0243, tốt hơn cả 3 mô hình. Bảng đầy đủ ở `reports/_archive_regression_20261203/`.
 
 ### 3.5. Bài toán 2 — điểm bất thường thống kê
 
@@ -298,28 +336,32 @@ Số liệu dataset final (02/12/2026). Cột "24 tháng" là lần chạy 12/10
 
 ### 3.6. Tuỳ chọn — K-means và network
 
-- **K-means:** k tốt nhất = 3, silhouette 0,725, nhưng **cụm thứ 3 vẫn chỉ có 1 gói** (vấn đề #3 chưa sửa), nên chưa dùng số này trong report. Hai cụm lớn: 1.010.006 gói (tư vấn, 97,3% chỉ định thầu) và 338.764 gói (hàng hoá, cạnh tranh, tiết kiệm trung vị 2,0%).
+- **K-means** (chạy lại 03/12, sau khi lọc outlier): 1.342.886 gói, k tốt nhất = 3 trong khoảng thử 3–8, silhouette **0,678** (tính trên mẫu 10.000 gói).
+
+| Cụm | Số gói | Giá gói trung vị (tỷ) | Tiết kiệm trung vị | Số nhà thầu TB | % chỉ định thầu | Lĩnh vực chính |
+|---|---|---|---|---|---|---|
+| 0: chỉ định thầu, gói nhỏ | 995.280 (74,1%) | 0,076 | 0,0% | 0,0 (*) | 97,9% | Tư vấn |
+| 1: cạnh tranh, ít nhà thầu | 291.409 (21,7%) | 1,618 | 1,1% | 1,4 | 0,0% | Xây lắp |
+| 2: nhiều nhà thầu, tiết kiệm cao | 56.197 (4,2%) | 0,987 | 27,8% | 4,8 | 7,8% | Hàng hoá |
+
+  (*) Nguồn ghi `so_nha_thau_tham_du = 0` cho chỉ định thầu: nghĩa là không có số liệu dự thầu, không phải không có nhà thầu. Cụm 0 tách ra chủ yếu do hai cột hình thức lựa chọn nhà thầu, nên phần đáng nói là sự khác nhau giữa cụm 1 và 2. K-means chỉ mô tả, không giải thích nguyên nhân.
 - **Network (Louvain):** 200.116 nút, 816.614 cạnh, 1.627 cộng đồng, trong đó 171 cộng đồng có ≥ 2 bên mời thầu (123 trong số này khép kín hoàn toàn, tỉ lệ 1,0).
 
 ---
 
 ## 4. Vấn đề còn mở / việc cần làm
 
-### 4.1. Việc cần làm tiếp (ghi 03/12/2026 — đọc trước khi bắt đầu phiên mới)
+### 4.1. Việc cần làm tiếp (cập nhật 03/12/2026 — đọc trước khi bắt đầu phiên mới)
 
 Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). File này **vẫn chứa outlier giá**: mọi phân tích dùng giá trúng hoặc % tiết kiệm phải tự lọc `ty_le_trung_thau` trong [0,3; 1,2].
 
-**[ ] Việc A. Sửa K-means** (vấn đề #3; làm được ngay, không phụ thuộc việc B)
-- *Nguyên nhân:* `src/model/clustering.py` chỉ bỏ dòng thiếu `tiet_kiem_pct`, không lọc outlier như `regression_frame` và `anomaly_frame` trong `src/model/features.py`.
-- *Cách sửa:* lọc `ty_le_trung_thau` theo `clean.ratio_outlier_low` / `ratio_outlier_high` trong config, trước `StandardScaler` (khoảng này đã loại luôn `gia_trung_thau ≤ 0`). Thêm test: một dòng cực đoan không được tạo thành cụm riêng.
-- *Xong khi:* không còn cụm 1 gói; `kmeans_clusters.csv`, `kmeans_silhouette.csv`, `report_assets.md` đã sinh lại; §3.6 và #3 đã cập nhật. Silhouette có thể giảm so với 0,725: số cũ cao giả tạo do điểm cực đoan, đừng chỉnh để lấy lại.
+**[x] Việc A. Sửa K-means** — xong 03/12/2026, xem Việc 23 và §3.6.
 
-**[ ] Việc B. Chốt Bài toán 1: giữ regression hay chuyển sang phân loại gói 1 nhà thầu** (vấn đề #6; **nhóm quyết định**, agent phải hỏi trước khi sửa code, slide hoặc report)
-- *Hiện trạng regression:* R² test 0,168; MAE thua baseline trung vị; 68,3% gói tiết kiệm < 1% (§3.4). `requirements.md` §7.1 đang yêu cầu regression, nên nếu chuyển thì phải sửa cả `requirements.md`, `team-plan.md`, slide. Ngày 19/11/2026 đã đồng ý là có thể bỏ regression, nhưng chưa chốt phương án thay thế.
-- *Phương án đề xuất:* phân loại nhị phân "gói đấu thầu cạnh tranh có chỉ 1 nhà thầu tham dự không?". Chỉ dùng feature biết trước khi mở thầu; `so_nha_thau_tham_du` chỉ làm nhãn. Chỉ xét nhóm Cạnh tranh, vì chỉ định thầu gần như luôn có 1 nhà thầu.
-- *Thử nhanh 19/11/2026 (dữ liệu 24 tháng, code nháp, chưa có trong repo, phải chạy lại trên dataset final):* ROC-AUC LightGBM 0,80 khi thêm lịch sử bên mời thầu, thời gian mời thầu và tín hiệu chia nhỏ gói (0,72 với 9 feature cũ); logistic regression 0,78.
-- *Lưu ý:* feature lịch sử bên mời thầu chỉ được tính từ các gói **trước** thời điểm đăng của gói đang xét, nếu không sẽ leakage.
-- *Xong khi:* quyết định và lý do được ghi vào §2, rồi mới triển khai.
+**[x] Việc B. Chốt Bài toán 1** — nhóm chốt 03/12/2026: thay regression bằng phân loại gói chỉ có 1 nhà thầu, đã triển khai bước đầu. Xem Việc 24 và §3.4.
+
+**[ ] Việc C. Đưa Bài toán 1 mới vào written report và slide final**
+- Lấy số và hình từ §3.4, `reports/report_assets.md` §3.2, `reports/figures/fig09–fig11`. Giữ một đoạn ngắn về regression để giải thích vì sao đổi hướng.
+- Nêu đủ phần "Đọc kết quả cho đúng" ở §3.4. Slide progress (v4) vẫn trình bày regression: khi làm slide final phải thay phần đó.
 
 ### 4.2. Danh sách vấn đề
 
@@ -327,10 +369,10 @@ Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). Fil
 |---|---|---|---|
 | 1 | ~~KQ bị thiếu ở 09–10/2026~~ | Thấp | ✅ Đã crawl lại (Việc 20). Còn lại: TBMT 09–10/2026 mới đạt 83,5% / 72,4%, ghi vào hạn chế (§3.3) |
 | 2 | ~~Chưa crawl đợt 2~~ | — | ✅ Đã xong 01/12/2026 (Việc 20) |
-| 3 | K-means có 1 gói với `tiet_kiem_pct ≈ −4,29×10¹²` làm hỏng cụm và đẩy silhouette lên 0,725 (chưa sửa; lần 24 tháng: 0,735) | Trung bình | **→ Việc A, §4.1.** Loại các gói bị gắn cờ outlier (`ty_le` ngoài [0,3; 1,2], `gia_trung_thau ≤ 0`) trước khi K-means; chạy lại và báo silhouette mới |
+| 3 | ~~K-means bị outlier làm hỏng cụm, silhouette 0,725~~ | — | ✅ Đã sửa 03/12/2026 (Việc 23); silhouette mới 0,678 |
 | 4 | ~~Tên nhà thầu còn hậu tố kiểu `(LOẠI HÌNH DOANH NGHIỆP: CÔNG TY TNHH)` (thấy ở top nhà thầu, 3.340 gói)~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit), xem Việc 17. Hậu tố chỉ là phần nhỏ; lỗi chính là `wins_in_window` gán lệch dòng |
-| 5 | Outlier giá chưa quyết định xử lý (3.211 gói giá trúng > giá gói; 119 gói giá ≤ 0) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |
-| 6 | Regression R² thấp (0,168), baseline trung vị thắng về MAE | Cần chốt | **→ Việc B, §4.1.** Nếu giữ regression: thử `target: log_gia_trung`; thử phân loại "có tiết kiệm / không"; ghi rõ hạn chế (thiếu `thoi_gian_thuc_hien`, D4) |
+| 5 | Outlier giá chưa quyết định xử lý (3.211 gói giá trúng > giá gói; 119 gói giá ≤ 0; 4.835 gói có tỉ lệ hợp lệ nhưng giá gói < 1 triệu đồng, thấp nhất 1 đồng) | Thấp–TB | Xác định đây là lỗi nhập liệu hay có thật; ghi quyết định vào `config.yaml` (`ratio_outlier_*`) |
+| 6 | ~~Regression R² thấp (0,168), baseline trung vị thắng về MAE~~ | — | ✅ Đã thay bằng phân loại gói 1 nhà thầu 03/12/2026 (Việc 24) |
 | 7 | Anomaly: 3 phương pháp ít đồng thuận; chưa có đối chiếu định tính | Thấp | R5 tìm vài vụ có tin thanh tra/kiểm toán công khai để đối chiếu; trình bày theo "tín hiệu" chứ không "vi phạm" |
 | 8 | ~~`readme.txt` dòng 94 có `li` thừa (commit `6798c5b`) và ghi "19 test" trong khi thực tế 27 test~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit) |
 | 9 | Written report chưa viết | — | Dùng `reports/report_assets.md` + §3 nhật ký này làm nguyên liệu |
@@ -345,7 +387,7 @@ Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). Fil
 |---|---|
 | Khảo sát Phase 0 | `reports/phase0/probe_results.json`, `reports/phase0_feasibility.md` |
 | Thống kê crawl | `logs/workstation/crawl_stats_20261002_174150.json`, `logs/workstation/full_crawl.log` |
-| Parse / clean / model | `logs/parse_raw_*.log`, `clean_raw_*.log`, `model_raw_*.log` (12/10); `all_raw_20261202_*.log`, `model_raw_20261202_*.log` (final) |
+| Parse / clean / model | `logs/parse_raw_*.log`, `clean_raw_*.log`, `model_raw_*.log` (12/10); `all_raw_20261202_*.log`, `model_raw_20261202_*.log` (final); `model_single_bidder_raw_20261203_*.log` (Bài toán 1 mới) |
 | Chất lượng dữ liệu | `reports/data_quality.md` |
 | Kết quả EDA, model, anomaly | `reports/report_assets.md`, `reports/tables/*.csv|json`, `reports/figures/*.png` |
 | Tỉ lệ có KQ theo tháng (§3.3) | tính trực tiếp từ `data/processed/packages.parquet` (02/12) |
@@ -359,7 +401,7 @@ $env:PTVN_CONTACT_EMAIL="ten@sis.hust.edu.vn"
 python run_pipeline.py crawl [--sources tbmt,kqlcnt,khlcnt] [--start YYYY-MM-DD --end YYYY-MM-DD]
 
 # Kiểm thử, không cần Internet
-python -m pytest                           # 50 passed
+python -m pytest                           # 55 passed
 ```
 
 ## 6. Lịch sử commit

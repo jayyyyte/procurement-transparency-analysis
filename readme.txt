@@ -3,7 +3,7 @@ Capstone project - Introduction to Data Science (IT4142E), SOICT - HUST
 ===========================================================================
 
 Pipeline: crawl du lieu dau thau cong khai (muasamcong.mpi.gov.vn) -> lam sach & tich hop
--> EDA -> modeling (du doan % tiet kiem + diem bat thuong thong ke) -> so lieu cho written report.
+-> EDA -> modeling (du doan goi dau thau chi co 1 nha thau + diem bat thuong thong ke) -> so lieu cho written report.
 
 ---------------------------------------------------------------------------
 1. CAI DAT (Windows / macOS / Linux, Python >= 3.11; da kiem thu tren 3.14)
@@ -13,7 +13,7 @@ Pipeline: crawl du lieu dau thau cong khai (muasamcong.mpi.gov.vn) -> lam sach &
   macOS/Linux:  source .venv/bin/activate
   pip install -r requirements.txt
 
-Kiem tra:  python -m pytest          (50 test, khong can Internet)
+Kiem tra:  python -m pytest          (55 test, khong can Internet)
 
 ---------------------------------------------------------------------------
 2. CHAY NHANH (khong can crawl) - du lieu tong hop de kiem thu pipeline
@@ -52,7 +52,8 @@ Ket qua:
   data/processed/packages.parquet                  dataset sach, 1 dong / goi thau
   reports/data_quality.md                          bao cao chat luong du lieu
   reports/eda_insights.md, reports/figures/*.png   EDA (>= 8 bieu do)
-  reports/tables/regression_comparison.csv         so sanh Linear Regression / Random Forest / LightGBM
+  reports/tables/single_bidder_*.csv|json          Bai toan 1: so sanh Logistic Regression / Random Forest / LightGBM,
+                                                   dong gop tung nhom dac trung, 10 nhom rui ro
   reports/tables/anomaly_*.csv|json                Rule-based / Isolation Forest / LOF + dong thuan
   reports/report_assets.md                         gom so lieu + hinh theo cau truc written report
   logs/*.log, logs/crawl_stats_*.json              log crawl (so request, loi, retry) va training
@@ -62,7 +63,7 @@ Ket qua:
 ---------------------------------------------------------------------------
   crawl.*    cua so thoi gian, rate limit, retry, gate approved_option, chien luoc extra_filters
   clean.*    proxy nguon von (nsnn_plan_types), nguong outlier
-  model.*    target (tiet_kiem_pct | log_gia_trung), so thang test, k-fold
+  model.*    so thang test, so fold CV theo thoi gian, trong so lich su ben moi thau
   anomaly.*  nguong tin hieu, trong so rule-based, ty le gan co, LOF
   optional.* bat/tat K-means va network analysis
 
@@ -75,9 +76,9 @@ Ket qua:
   src/parse/               raw -> bang phang                                                     [R3]
   src/clean/               chuan hoa (ngay, tien, tinh 63->34), dedupe, join, data quality       [R3]
   src/eda/                 bieu do + so lieu insight                                             [R4]
-  src/model/               regression, anomaly, clustering (K-means), network (Louvain)          [R5]
+  src/model/               single_bidder (phan loai), anomaly, clustering (K-means), network     [R5]
   src/report/              tong hop report_assets.md                                             [R5]
-  scripts/                 phase0_probe.py, generate_fixture.py, make_zip.py
+  scripts/                 phase0_probe.py, generate_fixture.py, make_zip.py, render_diagram.py
   config/                  config.yaml, province_mapping.csv (63 tinh cu -> 34 tinh moi)
   tests/                   pytest
   docs/                    requirements.md, team-plan.md
