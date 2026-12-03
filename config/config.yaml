@@ -73,12 +73,10 @@ clean:
 
 model:
   random_state: 42
-  target: tiet_kiem_pct     # tiet_kiem_pct | log_gia_trung
-  use_bidder_count: false   # số nhà thầu chỉ biết sau mở thầu -> mặc định không dùng làm feature (tránh leakage)
+  history_prior_weight: 10  # lịch sử bên mời thầu: kéo tỉ lệ 1 nhà thầu về 0,5 khi có ít gói cũ (10 = trọng số 10 gói)
   test_months: 6            # time-based split: 6 tháng cuối làm test
-  cv_folds: 5
+  cv_folds: 5               # cross-validation theo thời gian (TimeSeriesSplit) trong tập train, dùng để chọn mô hình
   min_rows: 200             # dưới ngưỡng này không train (dataset quá nhỏ)
-  max_train_rows: 300000    # lấy mẫu nếu dataset lớn hơn (RF + CV trên máy cá nhân)
 
 anomaly:
   near_full_ratio: 0.99     # giá trúng / giá gói >= ngưỡng -> gần như không tiết kiệm

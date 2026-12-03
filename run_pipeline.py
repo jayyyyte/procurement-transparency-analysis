@@ -118,9 +118,9 @@ def step_eda(cfg, args, log, df=None):
 
 
 def step_model(cfg, args, log, df=None) -> dict:
-    from src.model import anomaly, regression
+    from src.model import anomaly, single_bidder
     df = _packages(cfg) if df is None else df
-    out = {"regression": regression.run(df, cfg, log)}
+    out = {"single_bidder": single_bidder.run(df, cfg, log)}
     a = anomaly.run(df, cfg, log)
     out["anomaly"] = a
     opt = cfg.data.get("optional", {})
