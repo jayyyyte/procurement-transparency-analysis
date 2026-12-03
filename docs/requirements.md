@@ -8,7 +8,7 @@
 
 ## 1. Project Overview
 
-Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ Hệ thống mạng đấu thầu quốc gia (`muasamcong.mpi.gov.vn`), làm sạch & tích hợp thành dataset có cấu trúc, phân tích khám phá (EDA), và xây model dự đoán/anomaly detection trên các gói thầu sử dụng vốn ngân sách nhà nước (NSNN) — gồm chi đầu tư công và chi thường xuyên, xem mục 3.5.
+Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ Hệ thống mạng đấu thầu quốc gia (`muasamcong.mof.gov.vn`, trước 11/2026 là `muasamcong.mpi.gov.vn`), làm sạch & tích hợp thành dataset có cấu trúc, phân tích khám phá (EDA), và xây model dự đoán/anomaly detection trên các gói thầu sử dụng vốn ngân sách nhà nước (NSNN) — gồm chi đầu tư công và chi thường xuyên, xem mục 3.5.
 
 **Ràng buộc bắt buộc của môn học (không thương lượng):**
 - Dữ liệu phải tự crawl, **không được dùng dataset có sẵn** (Kaggle, data.gov, v.v.)
@@ -54,7 +54,7 @@ Xây dựng pipeline end-to-end: crawl dữ liệu đấu thầu công khai từ
 ## 3. Data Sources
 
 ### 3.1 Nguồn chính
-`https://muasamcong.mpi.gov.vn` — Hệ thống mạng đấu thầu quốc gia (Bộ Kế hoạch và Đầu tư quản lý)
+`https://muasamcong.mof.gov.vn` — Hệ thống mạng đấu thầu quốc gia (Bộ Tài chính quản lý; trước 11/2026 ở domain `muasamcong.mpi.gov.vn` của Bộ Kế hoạch và Đầu tư)
 
 ### 3.2 Đã xác minh (qua khảo sát sơ bộ)
 - Trang chủ có các block danh sách dạng bảng cho từng loại: TBMT, KHLCNT, KQLCNT, kết quả lựa chọn nhà đầu tư, v.v.

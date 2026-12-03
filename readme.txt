@@ -2,7 +2,7 @@ VIETNAM PROCUREMENT TRANSPARENCY ANALYSIS
 Capstone project - Introduction to Data Science (IT4142E), SOICT - HUST
 ===========================================================================
 
-Pipeline: crawl du lieu dau thau cong khai (muasamcong.mpi.gov.vn) -> lam sach & tich hop
+Pipeline: crawl du lieu dau thau cong khai (muasamcong.mof.gov.vn) -> lam sach & tich hop
 -> EDA -> modeling (du doan goi dau thau chi co 1 nha thau + diem bat thuong thong ke) -> so lieu cho written report.
 
 ---------------------------------------------------------------------------
@@ -13,7 +13,7 @@ Pipeline: crawl du lieu dau thau cong khai (muasamcong.mpi.gov.vn) -> lam sach &
   macOS/Linux:  source .venv/bin/activate
   pip install -r requirements.txt
 
-Kiem tra:  python -m pytest          (55 test, khong can Internet)
+Kiem tra:  python -m pytest          (58 test, khong can Internet)
 
 ---------------------------------------------------------------------------
 2. CHAY NHANH (khong can crawl) - du lieu tong hop de kiem thu pipeline

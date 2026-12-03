@@ -1,7 +1,7 @@
 # Vietnam Procurement Transparency Analysis
 
 Capstone project — Data Science (IT4142E), SOICT - HUST.
-Phân tích minh bạch đấu thầu đầu tư công Việt Nam: crawl dữ liệu từ hệ thống mạng đấu thầu quốc gia (`muasamcong.mpi.gov.vn`), EDA, và modeling (dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu + phát hiện gói thầu bất thường).
+Phân tích minh bạch đấu thầu đầu tư công Việt Nam: crawl dữ liệu từ hệ thống mạng đấu thầu quốc gia (`muasamcong.mof.gov.vn`), EDA, và modeling (dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu + phát hiện gói thầu bất thường).
 
 ## Docs
 

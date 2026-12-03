@@ -235,6 +235,12 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 
 **Việc 27. Gói report mới cho GitHub release** — `dist/share_20261203/` gồm `reports_20261203.zip` (Bài toán 1 và K-means mới) và `SHA256SUMS.txt`. Dataset không đổi (SHA-256 trùng với release `data-20261202`), nên chỉ cần thay 2 file này trên release.
 
+**Việc 28. Sửa vấn đề #10, #11 và đóng gói lại report**
+- #10: mùa vụ giờ là trung bình mỗi tháng lịch, chỉ tính tháng đủ ngày (`month_of_year_share` trong `src/eda/insights.py`): tháng 12 (12,7%), 11 (10,6%), 6 (9,2%), thấp nhất tháng 2 (4,4%).
+- #11: dòng ghi nguồn trên hình và `report_assets.md` lấy từ `crawl.base_url`; README, `readme.txt`, `docs/README.md`, `requirements.md` đổi sang `mof.gov.vn`. Chưa đổi: sơ đồ 1 tiếng Việt và `requirements_specification.docx`.
+- fig03: bỏ tháng chưa đủ ngày ở hai đầu (02/2024 và 10/2026 làm đường "rơi" giả tạo), tô xám quý chưa đủ ngày, canh cột đúng vị trí quý.
+- Chạy lại `eda` và `report`; thêm `tests/test_eda.py` (3 test), toàn bộ 58 test qua. `reports_20261203.zip` được đóng gói lại **cùng tên**: bản đúng có SHA-256 bắt đầu bằng `df18b8d5`, bản đầu tiên (`7673ab0c`) bỏ.
+
 ---
 
 ## 3. Kết quả
@@ -264,7 +270,7 @@ Số liệu dataset final (02/12/2026). Cột "24 tháng" là lần chạy 12/10
 
 - **Địa lý:** top 5 tỉnh (Hà Nội, Hồ Chí Minh, Hải Phòng, Ninh Bình, Hưng Yên) chiếm 38,3% số gói.
 - **Lĩnh vực:** Tư vấn 45%, Hàng hoá 24%, Xây lắp 16%, Phi tư vấn 14%.
-- **Mùa vụ:** đỉnh tháng 12/2025. ⚠️ `eda_insights.md` ghi "tháng 6 chiếm 10,7%": **không dùng**, vì tháng 3–9 xuất hiện 3 lần còn tháng 10–2 chỉ khoảng 2 lần. Tính trung bình mỗi tháng lịch (03/2024–09/2026): cao nhất là **tháng 12 (12,7%)**, rồi 11 (10,6%), 6 (9,2%); thấp nhất tháng 2 (4,4%).
+- **Mùa vụ:** đỉnh tháng 12/2025. Tính trung bình mỗi tháng lịch (03/2024–09/2026, chỉ tháng đủ ngày): cao nhất là **tháng 12 (12,7%)**, rồi 11 (10,6%), 6 (9,2%); thấp nhất tháng 2 (4,4%).
 - **Hình thức:** Chỉ định thầu 71% số gói nhưng chỉ 11,2% tổng giá trị; Cạnh tranh 26%.
 - **Trước / từ 04/08/2025 (Nghị định 214/2025):** Chỉ định thầu 63,3% → 79,1% số gói, Cạnh tranh 34,8% → 18,0%; tiết kiệm trung vị nhóm Cạnh tranh 2,0% → 1,9%. Chỉ là mô tả: hai giai đoạn khác nhau về tháng trong năm và có thể có yếu tố khác, chưa kết luận được nguyên nhân là nghị định.
 - **Tiết kiệm:** 68,3% gói tiết kiệm < 1%; trung vị Cạnh tranh 2,0%, Chỉ định thầu 0,0%.
@@ -376,8 +382,8 @@ Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). Fil
 | 7 | Anomaly: 3 phương pháp ít đồng thuận; chưa có đối chiếu định tính | Thấp | R5 tìm vài vụ có tin thanh tra/kiểm toán công khai để đối chiếu; trình bày theo "tín hiệu" chứ không "vi phạm" |
 | 8 | ~~`readme.txt` dòng 94 có `li` thừa (commit `6798c5b`) và ghi "19 test" trong khi thực tế 27 test~~ | — | ✅ Đã sửa 12/10/2026 (chưa commit) |
 | 9 | Written report chưa viết | — | Dùng `reports/report_assets.md` + §3 nhật ký này làm nguyên liệu |
-| 10 | Câu mùa vụ trong `eda_insights.md` ("tháng 6 chiếm 10,7%") bị lệch do số tháng không đều | Trung bình | Sửa `src/eda/insights.py` tính trung bình theo tháng lịch; trước đó dùng số ở §3.2 |
-| 11 | Dòng ghi nguồn trên hình và `report_assets.md` vẫn là `mpi.gov.vn` | Thấp | Sửa `src/eda/plots.py`, `src/report/build_report.py` rồi chạy lại `eda`, `report` |
+| 10 | ~~Câu mùa vụ trong `eda_insights.md` ("tháng 6 chiếm 10,7%") bị lệch~~ | — | ✅ Đã sửa 03/12/2026 (Việc 28) |
+| 11 | ~~Dòng ghi nguồn trên hình và `report_assets.md` vẫn là `mpi.gov.vn`~~ | — | ✅ Đã sửa 03/12/2026 (Việc 28) |
 
 ---
 
@@ -401,7 +407,7 @@ $env:PTVN_CONTACT_EMAIL="ten@sis.hust.edu.vn"
 python run_pipeline.py crawl [--sources tbmt,kqlcnt,khlcnt] [--start YYYY-MM-DD --end YYYY-MM-DD]
 
 # Kiểm thử, không cần Internet
-python -m pytest                           # 55 passed
+python -m pytest                           # 58 passed
 ```
 
 ## 6. Lịch sử commit
