@@ -1,4 +1,4 @@
-"""Feature frames shared by the regression and anomaly models."""
+"""Feature frames for the single-bidder classifier and the anomaly models."""
 from __future__ import annotations
 
 import numpy as np
@@ -6,30 +6,58 @@ import pandas as pd
 
 from src.clean.contractors import explode_winners
 
-# §7.1 inputs: lĩnh vực, giá gói thầu, tỉnh, hình thức LCNT, nguồn vốn, thời gian thực hiện HĐ (+ thời điểm)
+# §7.1 inputs: everything here is public when the notice is posted, before bids are opened
 CATEGORICAL = ["linh_vuc", "tinh_thanh", "hinh_thuc_raw", "plan_type", "phuong_thuc"]
-NUMERIC = ["log_gia_goi", "nam", "thang_trong_nam", "qua_mang", "thoi_gian_thuc_hien_hop_dong"]
-TARGETS = {"tiet_kiem_pct": "% tiết kiệm", "log_gia_trung": "log(giá trúng thầu)"}
+PACKAGE = ["log_gia_goi", "nam", "thang_trong_nam", "qua_mang", "thoi_gian_thuc_hien_hop_dong"]
+HISTORY = ["lich_su_ty_le_1nt", "lich_su_log_so_goi"]   # the solicitor's earlier competitive tenders
+SPLITTING = ["log_so_goi_30_ngay", "ty_trong_gia_kh"]   # many / small pieces of one plan
+# ablation only: the closing date may have been extended because few bidders came, which would leak the label
+WINDOW = ["so_ngay_moi_thau"]
 
 
-def regression_frame(df: pd.DataFrame, cfg) -> tuple[pd.DataFrame, list[str], list[str]]:
-    """Rows with a valid result; returns (frame, categorical cols, numeric cols) — columns that are
-    entirely empty in this dataset (e.g. contract duration from the list API) are dropped."""
-    low, high = cfg["clean"]["ratio_outlier_low"], cfg["clean"]["ratio_outlier_high"]
-    d = df[df["ty_le_trung_thau"].between(low, high) & (df["gia_goi_thau"] > 0)].copy()
+def single_bidder_frame(df: pd.DataFrame, cfg) -> tuple[pd.DataFrame, list[str], list[str]]:
+    """Competitive packages with a known bidder count; label y = 1 when exactly one contractor took part.
+
+    Returns (frame, categorical cols, numeric cols without WINDOW). Columns that are entirely empty in this
+    dataset (e.g. contract duration from the list API) are dropped. The bidder count is only ever the label.
+    """
+    mc = cfg["model"]
+    d = df[(df["hinh_thuc_nhom"] == "Cạnh tranh") & (df["gia_goi_thau"] > 0)]
+    d = d.dropna(subset=["ngay_dang_tai", "ma_ben_moi_thau"]).sort_values("ngay_dang_tai").reset_index(drop=True)
     d["log_gia_goi"] = np.log(d["gia_goi_thau"])
-    d["log_gia_trung"] = np.log(d["gia_trung_thau"])
     d["thang_trong_nam"] = d["ngay_dang_tai"].dt.month
     d["qua_mang"] = pd.to_numeric(d["qua_mang"], errors="coerce")
-    d["thoi_gian_thuc_hien_hop_dong"] = pd.to_numeric(d.get("thoi_gian_thuc_hien_hop_dong"), errors="coerce")
-    if cfg["model"].get("use_bidder_count"):
-        d["so_nha_thau"] = d["so_nha_thau_tham_du"]
+    d["thoi_gian_thuc_hien_hop_dong"] = pd.to_numeric(d["thoi_gian_thuc_hien_hop_dong"], errors="coerce")
+    plan_total = d["tong_muc_dau_tu_kh"].where(d["tong_muc_dau_tu_kh"] > 0)
+    d["ty_trong_gia_kh"] = (d["gia_goi_thau"] / plan_total).clip(upper=1)
+    d["log_so_goi_30_ngay"] = np.log(trailing_count(d.groupby("ma_ben_moi_thau").ngroup(), d["ngay_dang_tai"], 30))
+    d["so_ngay_moi_thau"] = ((d["thoi_diem_dong_mo_thau"] - d["ngay_dang_tai"]) / pd.Timedelta(days=1)).clip(0, 120)
+    # 0 / missing = not opened yet, cancelled, or a form that publishes no count (CGTTRG): no label
+    d = d[d["so_nha_thau_tham_du"] >= 1].reset_index(drop=True)
+    d["y"] = (d["so_nha_thau_tham_du"] == 1).astype(int)
+    # the label becomes public at bid opening; max() guards against opening dates entered before the posting date
+    d["biet_luc"] = d["thoi_diem_mo_thau"].fillna(d["thoi_diem_dong_mo_thau"])
+    d["biet_luc"] = d[["biet_luc", "ngay_dang_tai"]].max(axis=1)
+    n, ones = past_single_bidder(d)
+    k = mc["history_prior_weight"]
+    d["lich_su_ty_le_1nt"] = (ones + 0.5 * k) / (n + k)   # shrunk to 0.5: a constant, so nothing is learned from labels
+    d["lich_su_log_so_goi"] = np.log1p(n)
     cats = [c for c in CATEGORICAL if c in d and d[c].notna().any()]
-    nums = [c for c in NUMERIC + (["so_nha_thau"] if "so_nha_thau" in d else []) if c in d and d[c].notna().any()]
+    nums = [c for c in PACKAGE + HISTORY + SPLITTING if c in d and d[c].notna().any()]
     for c in cats:
         d[c] = d[c].fillna("NA").astype(str)
-    d = d.dropna(subset=["ngay_dang_tai"])
-    return d.sort_values("ngay_dang_tai").reset_index(drop=True), cats, nums
+    return d, cats, nums
+
+
+def past_single_bidder(d: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """For each package: (number, number with one bidder) of the same solicitor's packages whose bids were opened
+    strictly before this one was posted. Needs d sorted by ngay_dang_tai, with y and biet_luc."""
+    e = d[["ma_ben_moi_thau", "biet_luc", "y"]].sort_values("biet_luc", kind="stable")
+    g = e.groupby("ma_ben_moi_thau")["y"]
+    e = e.assign(n=g.cumcount() + 1, ones=g.cumsum()).drop(columns="y")
+    m = pd.merge_asof(d[["ma_ben_moi_thau", "ngay_dang_tai"]], e, left_on="ngay_dang_tai", right_on="biet_luc",
+                      by="ma_ben_moi_thau", allow_exact_matches=False)
+    return m["n"].fillna(0).to_numpy(), m["ones"].fillna(0).to_numpy()
 
 
 def time_split(d: pd.DataFrame, test_months: int) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp]:

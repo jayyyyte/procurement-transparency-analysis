@@ -12,8 +12,9 @@ FEATURES = ["log_gia_goi", "tiet_kiem_pct", "so_nha_thau", "is_direct", "is_comp
 
 def run(df: pd.DataFrame, cfg, logger) -> dict:
     seed = cfg["model"]["random_state"]
-    d = df.dropna(subset=["tiet_kiem_pct"]).copy()
-    d = d[d["gia_goi_thau"] > 0]
+    # same valid-price range as the other models: one absurd ratio would dominate the scaled savings column
+    low, high = cfg["clean"]["ratio_outlier_low"], cfg["clean"]["ratio_outlier_high"]
+    d = df[df["ty_le_trung_thau"].between(low, high) & (df["gia_goi_thau"] > 0)].copy()
     if len(d) < cfg["model"]["min_rows"]:
         return {"skipped": True}
     d["log_gia_goi"] = np.log(d["gia_goi_thau"])

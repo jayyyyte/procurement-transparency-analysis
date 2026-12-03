@@ -47,7 +47,8 @@ def build(cfg, mode: str, results: dict, logger) -> Path:
           "rate limit + retry/backoff + checkpoint SQLite; raw lưu gzip JSONL.",
           "- Làm sạch: chuẩn hoá ngày/tiền/tỉnh (63 → 34), dedupe theo `ma_tbmt` (giữ bước xa nhất/phiên bản mới nhất), "
           "join KHLCNT theo `ma_khlcnt`, lọc NSNN theo proxy `planType`.",
-          "- Regression (§7.1): Linear Regression · Random Forest · LightGBM (+ median tham chiếu); split theo thời gian + K-fold.",
+          "- Phân loại gói cạnh tranh chỉ có 1 nhà thầu (§7.1): Logistic Regression · Random Forest · LightGBM (+ 2 mốc tham chiếu); "
+          "chỉ dùng thông tin có trước khi mở thầu; tập test tách theo thời gian, chọn mô hình bằng CV theo thời gian.",
           "- Anomaly (§7.2): Rule-based · Isolation Forest · LOF; đánh giá bằng mức đồng thuận (Jaccard, Spearman).", ""]
 
     L += ["## 3. Kết quả", "", "### 3.1 EDA", ""]
@@ -56,15 +57,20 @@ def build(cfg, mode: str, results: dict, logger) -> Path:
         L += [eda.split("## Số liệu chính", 1)[-1].split("## Biểu đồ", 1)[0].strip(), ""]
     L += [f"![{f.stem}]({rel(f)})" for f in sorted(figs.glob("fig0[1-8]_*.png"))] + [""]
 
-    reg = tables / "regression_comparison.csv"
-    if reg.exists():
-        meta = json.loads((tables / "regression_metrics.json").read_text(encoding="utf-8"))
-        L += ["### 3.2 Bài toán 1 — dự đoán " + meta["target_label"], "",
-              f"Train {meta['train_rows']:,} gói · test {meta['test_rows']:,} gói (đăng sau {meta['test_after']}). "
-              f"Model tốt nhất theo RMSE test: **{meta['best_model']}**.", "",
-              md_table(pd.read_csv(reg).drop(columns=["fit_seconds"])), ""]
-        imp = pd.read_csv(tables / "feature_importance.csv", index_col=0)
-        L += ["Mức độ ảnh hưởng của đặc trưng:", "", md_table(imp.reset_index().rename(columns={"index": "feature"})), ""]
+    sb = tables / "single_bidder_metrics.json"
+    if sb.exists():
+        m = json.loads(sb.read_text(encoding="utf-8"))
+        L += ["### 3.2 Bài toán 1 — dự đoán gói đấu thầu cạnh tranh chỉ có 1 nhà thầu", "",
+              "> Chỉ có 1 nhà thầu là dấu hiệu cạnh tranh thấp, KHÔNG phải bằng chứng vi phạm.", "",
+              f"Train {m['train_rows']:,} gói ({m['positive_rate_train']:.1%} có 1 nhà thầu) · test {m['test_rows']:,} gói đăng sau "
+              f"{m['test_after']} ({m['positive_rate_test']:.1%}). Mô hình chọn theo ROC-AUC cross-validation trong tập train: "
+              f"**{m['best_model']}**.", "",
+              md_table(pd.read_csv(tables / "single_bidder_comparison.csv").drop(columns="fit_seconds")), "",
+              f"Nhầm lẫn của {m['best_model']} ở ngưỡng 0,5: {m['confusion_best']}.", "",
+              "Đóng góp của từng nhóm đặc trưng (cùng mô hình boosting, tập test):", "",
+              md_table(pd.read_csv(tables / "single_bidder_ablation.csv")), "",
+              "Tỉ lệ thực tế theo 10 nhóm xác suất dự đoán:", "", md_table(pd.read_csv(tables / "single_bidder_deciles.csv")), "",
+              "Mức độ ảnh hưởng của đặc trưng:", "", md_table(pd.read_csv(tables / "single_bidder_importance.csv")), ""]
         L += [f"![{f.stem}]({rel(f)})" for f in sorted(figs.glob("fig09_*.png")) + sorted(figs.glob("fig1[01]_*.png"))] + [""]
 
     an = tables / "anomaly_summary.json"
@@ -91,7 +97,7 @@ def build(cfg, mode: str, results: dict, logger) -> Path:
           "| `src/crawler/` | client lịch sự, checkpoint, raw store, nguồn TBMT/KQLCNT/KHLCNT | R1, R2 |",
           "| `src/parse/`, `src/clean/` | raw → bảng phẳng, chuẩn hoá, dedupe, join, data quality | R3 |",
           "| `src/eda/` | biểu đồ + số liệu insight | R4 |",
-          "| `src/model/` | regression, anomaly, k-means, network | R5 |",
+          "| `src/model/` | phân loại gói 1 nhà thầu, anomaly, k-means, network | R5 |",
           "| `run_pipeline.py` | CLI chạy từng bước / toàn bộ | chung |", ""]
     L += ["## 5. Khó khăn & hướng giải quyết", "", "Xem `reports/phase0_feasibility.md` (mục Khó khăn).", ""]
 
