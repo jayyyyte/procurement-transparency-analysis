@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System architecture</title>
+<!-- Source of diagram1_system_architecture_en.png / .pdf. Edit the text here, then run:
+     python scripts/render_diagram.py -->
+<style>
+  @page { size: 1800px 2054px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1800px; padding: 44px 48px 36px; background: #fff; color: #1b1f27;
+         font: 17px/1.38 "Segoe UI", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 36px; line-height: 1.2; color: #1f3864; }
+  .sub { font-size: 19px; color: #4a5160; margin: 6px 0 22px; }
+  code { font: 600 15.5px Consolas, monospace; }
+  .row { display: grid; grid-template-columns: 236px 1fr; border-radius: 10px; overflow: hidden; border: 2px solid var(--c); }
+  .tag { background: var(--c); color: #fff; padding: 16px 18px; }
+  .tag b { display: block; font-size: 23px; line-height: 1.2; margin-bottom: 6px; }
+  .tag code { display: block; color: #fff; margin-top: 4px; }
+  .cards { display: grid; gap: 12px; padding: 14px; background: var(--t); }
+  .c3 { grid-template-columns: repeat(3, 1fr); } .c4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: #fff; border: 1px solid var(--c); border-radius: 7px; padding: 11px 14px; }
+  .card b { display: block; font-size: 18.5px; color: var(--c); margin-bottom: 3px; }
+  .card i { display: block; font-style: normal; color: #4a5160; margin-top: 5px; }
+  .store { margin-left: 236px; border: 2px dashed #7a8190; border-radius: 10px; background: #f4f5f7; padding: 12px 18px;
+           display: grid; grid-template-columns: 330px 1fr; gap: 20px; align-items: center; }
+  .store > code { font-size: 18px; color: #1f3864; }
+  .arrow { margin-left: 236px; height: 46px; padding-left: 758px; position: relative; display: flex; align-items: center;
+           color: #4a5160; font-size: 16.5px; }
+  .arrow svg { position: absolute; left: calc(50% - 10px); top: 2px; }
+  .fan { margin-left: 236px; padding: 0 16px; height: 44px; } .fan svg { display: block; width: 100%; height: 44px; }
+  .source { --c: #4d5563; --t: #f1f2f4; } .collect { --c: #2f5aa8; --t: #eaf0fa; } .process { --c: #23705c; --t: #e8f4f0; }
+  .analyse { --c: #b04d0c; --t: #fdf1e8; } .output { --c: #652b91; --t: #f4edf9; }
+  .shared { margin-top: 24px; border-top: 2px solid #c9cdd5; padding-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+  .shared b { display: block; color: #1f3864; font-size: 18px; }
+  .foot { margin-top: 18px; display: flex; gap: 28px; align-items: center; color: #4a5160; font-size: 16px; }
+  .key { display: inline-block; width: 30px; height: 18px; border-radius: 4px; vertical-align: -3px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<h1>System architecture: from public procurement notices to the written report</h1>
+<p class="sub">Each step reads its input from disk and writes its output back to disk, so any step can be re-run without repeating the ones before it.</p>
+
+<section class="row source">
+  <div class="tag"><b>Data source</b>Vietnam National E-Procurement System<code>muasamcong.mof.gov.vn</code></div>
+  <div class="cards c3">
+    <div class="card"><b>KHLCNT: procurement plan</b>Published first. Lists the packages of a project, with investor, province, plan type and total plan value.</div>
+    <div class="card"><b>TBMT: tender notice</b>Opens a package for bidding. The same record is updated later with the number of bidders, winner and winning price.</div>
+    <div class="card"><b>KQLCNT: selection result</b>Collected only for packages that never had a tender notice (<code>caseKHKQ = 1</code>), mostly direct appointments.</div>
+  </div>
+</section>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg><span>HTTPS POST to the public home-page search API; no login, no CAPTCHA bypass</span></div>
+
+<section class="row collect">
+  <div class="tag"><b>1. Collect</b>Download every record in the study period<code>src/crawler</code><code>run_pipeline.py crawl</code></div>
+  <div class="cards c4">
+    <div class="card"><b>Query builder</b>One query per source and day, newest day first, 10 records per page. A day that reaches the API limit of 10,000 records is split by procurement field.</div>
+    <div class="card"><b>Polite client</b>Obeys <code>robots.txt</code>. Waits 1.5 to 2 s between requests. Failed requests are retried up to 5 times with doubling delays (2, 4, 8 s…).</div>
+    <div class="card"><b>Safety stop</b>Stops at once on HTTP 403 or a CAPTCHA page, and after 10 errors in a row. It never tries to work around a block.</div>
+    <div class="card"><b>Checkpoint</b>SQLite file that records each finished source, day and page. An interrupted crawl resumes where it stopped, without duplicates.</div>
+  </div>
+</section>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg><span>responses saved exactly as received</span></div>
+<div class="store"><code>data/raw/</code><div>Compressed JSON (<code>batch_*.jsonl.gz</code>) with request and timestamp, 27 Feb 2024 to 2 Oct 2026: 949 days for each of the 3 sources. Kept so that parsing can change without crawling again.</div></div>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg></div>
+
+<section class="row process">
+  <div class="tag"><b>2. Parse</b>Turn nested JSON into flat tables<code>src/parse</code><code>run_pipeline.py parse</code></div>
+  <div class="cards c3">
+    <div class="card"><b>Notices</b>TBMT and KQLCNT share one format, so they go into one table. Prices of multi-lot packages are summed.</div>
+    <div class="card"><b>Plans</b>One row per procurement plan, with project name, investor, province, plan type and total plan value.</div>
+    <div class="card"><b>Plan packages</b>One row per package listed in a plan. Kept for reference; the next step does not use it.</div>
+  </div>
+</section>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg></div>
+<div class="store"><code>data/interim/</code><div><code>notices.parquet</code> 1,593,673 rows &nbsp;·&nbsp; <code>plans.parquet</code> 988,200 rows &nbsp;·&nbsp; <code>plan_packages.parquet</code> 2,100,448 rows</div></div>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg></div>
+
+<section class="row process">
+  <div class="tag"><b>3. Clean and integrate</b>Build one table with one row per package<code>src/clean</code><code>run_pipeline.py clean</code></div>
+  <div class="cards c3">
+    <div class="card"><b>a. Standardise</b>Dates, amounts in VND and numeric fields get one consistent type.</div>
+    <div class="card"><b>b. Remove duplicates</b>One row per notice number (<code>ma_tbmt</code>), keeping the most advanced stage, then the latest version. Removes 35,650 rows.</div>
+    <div class="card"><b>c. Join notices with plans</b>Matched on plan number (<code>ma_khlcnt</code>) for 98.4% of notices. Adds project name and plan value, and fills in a missing province.</div>
+    <div class="card"><b>d. Map provinces and codes</b>63 former provinces to the 34 in place since July 2025. Field and selection-method codes become readable labels.</div>
+    <div class="card"><b>e. Keep state-budget packages</b>Plan types DTPT (development investment), TX (recurrent spending) and DTMS (procurement budget). Removes 167,618 others.</div>
+    <div class="card"><b>f. Derive fields</b>Winning-price ratio, savings %, competitive or direct method, and one stable ID per contractor.</div>
+  </div>
+</section>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg></div>
+<div class="store"><code>data/processed/packages.parquet</code><div><b>Final dataset: 1,390,405 packages × 56 columns</b>, 97.0% with a result. Price outliers stay in the file; anomaly scoring and K-means filter them out (winning-price ratio outside 0.3 to 1.2). Missing values and outliers are reported in <code>reports/data_quality.md</code>.</div></div>
+<div class="fan"><svg viewBox="0 0 1436 44" preserveAspectRatio="none"><path d="M718 0V14M174 30V14H1262V30M537 14V30M899 14V30" fill="none" stroke="#4a5160" stroke-width="3"/><path d="M166 28H182L174 42ZM529 28H545L537 42ZM891 28H907L899 42ZM1254 28H1270L1262 42Z" fill="#4a5160"/></svg></div>
+
+<section class="row analyse">
+  <div class="tag"><b>4. Analyse</b>Four independent analyses of the same dataset<code>src/eda</code><code>src/model</code><code>run_pipeline.py eda</code><code>run_pipeline.py model</code></div>
+  <div class="cards c4">
+    <div class="card"><b>Exploratory analysis</b>8 charts: province, field, monthly trend, selection method, savings, top contractors, bidders vs savings, and winner concentration (HHI).</div>
+    <div class="card"><b>Problem 1: single-bidder prediction</b>Will a competitive package attract only one bidder? Uses only information known before bids are opened.<i>Logistic Regression, Random Forest, LightGBM. Tested on the last 6 months, ROC-AUC as main metric.</i></div>
+    <div class="card"><b>Problem 2: anomaly scoring</b>Which packages show unusual competition signals? There are no labels to learn from.<i>Rule-based score, Isolation Forest, LOF. Each flags its top 5%; agreement between methods is the evaluation.</i></div>
+    <div class="card"><b>Extensions</b>K-means groups packages into typical profiles.<i>Louvain community detection finds closed groups in the network of procuring entities and contractors.</i></div>
+  </div>
+</section>
+<div class="arrow"><svg width="20" height="42"><path d="M10 0V30" stroke="#4a5160" stroke-width="3"/><path d="M2 28H18L10 42Z" fill="#4a5160"/></svg><span>charts in <code>reports/figures/*.png</code>, tables in <code>reports/tables/*.csv, *.json</code></span></div>
+
+<section class="row output">
+  <div class="tag"><b>5. Report</b>Gather all results<code>src/report</code><code>run_pipeline.py report</code></div>
+  <div class="cards c3">
+    <div class="card"><b>Report assets</b><code>reports/report_assets.md</code> collects every chart and table in the order of the course report.</div>
+    <div class="card"><b>Written report and slides</b>Written by the team from these assets. This part is not automated.</div>
+    <div class="card"><b>How to read the results</b>Scores are statistical signals of weak competition, never proof of wrongdoing.</div>
+  </div>
+</section>
+
+<div class="shared">
+  <div><b>Run everything</b><code>run_pipeline.py all</code> runs steps 2 to 5. Crawling (step 1) is started separately.</div>
+  <div><b>Settings</b><code>config/config.yaml</code> holds dates, rate limits, thresholds and model settings for all steps.</div>
+  <div><b>Logs</b><code>logs/</code> keeps a log per run, plus crawl statistics: requests, errors and retries.</div>
+  <div><b>Try it without crawling</b><code>--data fixture</code> uses synthetic data, <code>--data sample</code> a small real sample. Outputs stay separate.</div>
+</div>
+<div class="foot"><span><span class="key" style="background:#23705c"></span>Processing step</span><span><span class="key" style="background:#f4f5f7;border:2px dashed #7a8190"></span>Data stored on disk</span><span><span class="key" style="background:#4d5563"></span>External source</span><span style="margin-left:auto">Row counts: final dataset, 2 December 2026</span></div>
+</body>
+</html>
