@@ -1,7 +1,7 @@
 # Nhật ký làm việc (Work Log)
 
 **Project:** Vietnam Procurement Transparency Analysis — IT4142E, SOICT – HUST
-**Phạm vi nhật ký:** 25/09/2026 → 03/12/2026 · **Cập nhật lần cuối:** 03/12/2026
+**Phạm vi nhật ký:** 25/09/2026 → 07/12/2026 · **Cập nhật lần cuối:** 07/12/2026
 **Cách dùng:** mỗi mốc có *việc đã làm → cách làm → kết quả → commit*. Phần cuối là các vấn đề còn mở. Khi có việc mới, thêm một mục ở cuối §2 và cập nhật §1, §4.
 
 > Các thư mục `data/raw/`, `data/interim/`, `data/processed/`, `logs/`, `reports/figures/`, `reports/tables/` bị `.gitignore`, nên **không có trong repo**. Số liệu kết quả bên dưới được ghi lại ở đây để không mất khi dữ liệu bị sinh lại. Nguồn của từng con số xem §5.
@@ -24,7 +24,7 @@
 | Sao lưu dataset final | 03/12 | ✅ Xong (cùng ổ C:) | 560 file, ~1 GB, khớp SHA-256 (Việc 22) |
 | Sửa K-means | 03/12 | ✅ Xong | Silhouette 0,678, không còn cụm 1 gói (Việc 23) |
 | Bài toán 1: thay regression bằng phân loại gói 1 nhà thầu | 03/12 | ✅ Xong bước đầu | LightGBM ROC-AUC test 0,800 (Việc 24, §3.4) |
-| **Đưa Bài toán 1 mới vào written report và slide final** | — | ⏳ Chưa làm | Xem **§4.1** (Việc C) |
+| **Đưa Bài toán 1 mới vào written report và slide final** | 06–07/12 | 🟡 Bản nháp xong | Slide final 32 + 3 backup, report nháp 29 trang; nhóm còn sửa (Việc 29, **§4.1** Việc C) |
 
 ---
 
@@ -241,6 +241,16 @@ Kiểm tra vấn đề #4 trên `packages.parquet` cho thấy hậu tố tên ch
 - fig03: bỏ tháng chưa đủ ngày ở hai đầu (02/2024 và 10/2026 làm đường "rơi" giả tạo), tô xám quý chưa đủ ngày, canh cột đúng vị trí quý.
 - Chạy lại `eda` và `report`; thêm `tests/test_eda.py` (3 test), toàn bộ 58 test qua. `reports_20261203.zip` được đóng gói lại **cùng tên**: bản đúng có SHA-256 bắt đầu bằng `df18b8d5`, bản đầu tiên (`7673ab0c`) bỏ.
 
+### 06–07/12/2026 — Slide final và bản nháp written report
+
+**Việc 29. Slide final, script, bản nháp report** (việc C, §4.1; các file mới chưa đưa vào git)
+- *Quyết định của nhóm (06/12):* slide ~30 trang, trình bày ~20 phút (có thể được kéo dài); report tiếng Anh, định dạng đơn giản, không giới hạn trang; viết nháp đầy đủ để từng người sửa; **ghi rõ tên tổ chức** trong case anomaly (không ẩn danh), vẫn trình bày là tín hiệu thống kê.
+- `reports/vietnam_procurement_transparency_final_slides.pptx`: 32 slide chính + 3 backup, giữ template HUST của v4 (giữ lại slide title, nguồn dữ liệu, schema, thank-you và cập nhật số). Script đầy đủ trong speaker notes và `reports/final_presentation_script.md` (~25 phút nếu đọc hết; bản rút gọn ✂ ở 12 slide → ~18 phút + 3 phút demo).
+- `reports/final_report_draft.docx`: 29 trang, ~9.400 từ, 15 hình, 14 bảng, phụ lục data dictionary 56 cột.
+- *Số liệu mới lấy thêm (không có ở §3):* checkpoint sau crawl final có 2.545.968 bản ghi (KHLCNT 988.200 · TBMT 408.932 · KQLCNT 1.148.836); tổng request ≈ 259.467 (đợt 1: 206.621 · đợt 2: 49.214 · crawl lại TBMT: 3.632). Trong `pages`, dòng `page = -1` là dòng tổng của cả ngày, phải loại khi đếm request.
+- *Kiểm tra lại case A/B của slide v4 trên dữ liệu final:* vẫn đúng, nhưng sửa cách mô tả. Case A: bên mời thầu là công ty tư vấn CP Kiến trúc và Xây dựng Cát Tường làm cho 15 trường khác nhau ở Thanh Hóa (không phải "một bên mua"), 14/15 gói được cả 3 thuật toán gắn cờ. Case B: 14 gói sửa chữa sau bão Yagi ở Vân Đồn (bên mời thầu Quang Bách, nhà thầu Anh Vinh), 14/14 được gắn cờ.
+- Cặp lớn nhất theo giá trị trong top anomaly: bên mời thầu Hùng Mạnh → nhà thầu Nguyên Dũng (Nghệ An, xây lắp, 03–06/2025): thắng 12/13 gói có KQ, 152,9 tỷ, giá trúng 99,80–99,93% giá gói.
+
 ---
 
 ## 3. Kết quả
@@ -365,9 +375,10 @@ Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). Fil
 
 **[x] Việc B. Chốt Bài toán 1** — nhóm chốt 03/12/2026: thay regression bằng phân loại gói chỉ có 1 nhà thầu, đã triển khai bước đầu. Xem Việc 24 và §3.4.
 
-**[ ] Việc C. Đưa Bài toán 1 mới vào written report và slide final**
-- Lấy số và hình từ §3.4, `reports/report_assets.md` §3.2, `reports/figures/fig09–fig11`. Giữ một đoạn ngắn về regression để giải thích vì sao đổi hướng.
-- Nêu đủ phần "Đọc kết quả cho đúng" ở §3.4. Slide progress (v4) vẫn trình bày regression: khi làm slide final phải thay phần đó.
+**[~] Việc C. Đưa Bài toán 1 mới vào written report và slide final** — bản nháp xong 07/12/2026 (Việc 29). Còn lại:
+- Từng thành viên sửa phần mình trong `reports/final_report_draft.docx` (bảng phân công ở trang "Notes for the team", xoá trang đó trước khi nộp), điền các chỗ **[TODO]**: tên, MSSV, giảng viên, bảng đóng góp §11.
+- R5 (anomaly track): đối chiếu định tính top case với tin thanh tra/kiểm toán công khai, viết vào §5.7 của report.
+- Điền tên người trình bày vào `reports/final_presentation_script.md`, tập dượt theo bản rút gọn (✂) cho mốc 20 phút.
 
 ### 4.2. Danh sách vấn đề
 

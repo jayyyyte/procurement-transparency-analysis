@@ -9,3 +9,4 @@ lightgbm==4.7.0           # Gradient Boosting (§7.1); thiếu thì tự dùng H
 matplotlib==3.11.2        # biểu đồ
 networkx==3.7             # (optional) network analysis bên mời thầu - nhà thầu
 pytest==9.1.1             # unit test
+duckdb==2.0.1
