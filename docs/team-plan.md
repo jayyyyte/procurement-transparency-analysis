@@ -83,6 +83,36 @@ Các task dưới đây gắn deadline theo 2 mốc này (và theo tuần tươn
 
 ---
 
+## Phân công giai đoạn cuối (chốt 09/12/2026): theo đóng góp và khối lượng việc
+
+Nguyên tắc: mỗi người viết, kiểm số và **tự trình bày đúng phần việc mình đã làm**, và trả lời Q&A phần đó. Không chia theo số từ. Pipeline dữ liệu end-to-end có 3 người cùng làm: **Lâm** xây crawler, **Tuấn Đạt** chạy crawl và giữ checkpoint, raw store; **Linh** làm cleaning, data quality và EDA.
+
+### Đóng góp vào dự án (dùng cho Table 13, §11)
+
+| Thành viên | Đã làm |
+|---|---|
+| **Chu Tuấn Linh** (Data Engineer, điều phối) | Schema; cleaning & integration (chuẩn hoá, dedup, join plan, lọc vốn ngân sách, định danh nhà thầu); data quality report; EDA; extensions K-means + network (làm chung với Luân và Hựu Đạt); bàn giao dataset final; điều phối các quyết định scope; tổng hợp report + slide |
+| **Lê Tùng Lâm** (Data Engineer, crawler) | Phase 0 feasibility; crawler cho 3 nguồn (HTTP client lịch sự, endpoint + payload, cửa sổ 1 ngày, chiến lược S2, circuit breaker); sửa crawler khi portal đổi domain mpi → mof |
+| **Nguyễn Tuấn Đạt** (DevOps/Cloud) | Môi trường & reproducibility; workstation + SSH tunnel; **checkpoint SQLite và raw store**; **chạy wave 1, wave 2, re-crawl** và kiểm tra đủ 949 ngày × 3 nguồn; backup + release dữ liệu có SHA-256; pipeline 1 lệnh, test, đóng gói |
+| **Thành Hựu Đạt** (AI — classification) | Bài toán 1: label, feature, chống leakage, 3 model so với 2 baseline, nhóm rủi ro, calibration; extensions K-means + network (làm chung với Linh và Luân, chốt 09/12/2026) |
+| **Tạ Hải Luân** (AI — anomaly) | Bài toán 2: rule-based, Isolation Forest, LOF, đánh giá độ đồng thuận, case study; extensions K-means + network (làm chung với Linh và Hựu Đạt); R5 đối chiếu định tính |
+
+### Việc còn lại trước khi nộp
+
+| Thành viên | Phần report | Slide trình bày | Việc khác |
+|---|---|---|---|
+| **Linh** | Abstract, 1, 2.4–2.6, 3 (EDA), 9, 10; Phụ lục A; rà soát toàn bộ | 1–4, 9–16, 30–32 | Ghép bản sửa của cả nhóm; đối chiếu số report ↔ slide; trang bìa, mục lục, xoá trang "Notes for the team"; tổ chức 1 buổi tập dượt bấm giờ |
+| **Lâm** | 2.1, 2.2, 2.3 (chủ section: thiết kế crawler, endpoint, payload, quy tắc lịch sự, đổi domain; ghép đoạn của Tuấn Đạt vào) | 6–7 | Phần crawl/data source trong `readme.txt`; chuẩn bị Q&A về Phase 0 và crawler (CAPTCHA, rate limit, tính hợp pháp) |
+| **Tuấn Đạt** | Trong 2.3: checkpoint + raw store, Table 2 (các lượt crawl), 2 wave, re-crawl, kiểm tra đủ dữ liệu; 7; 8; References; Phụ lục B | 5, 8, 29 + demo 3 phút | Kiểm số Table 2 với `data/checkpoint.sqlite`; đóng gói code, chạy thử trên máy sạch (`python run_pipeline.py all --data fixture`, `pytest`); phần setup trong `readme.txt`; video demo dự phòng |
+| **Hựu Đạt** | 4 (Bài toán 1); 6 (K-means, network) | 17–22, 27–28 | Kiểm số Bài toán 1 + extensions với `reports/tables`; chuẩn bị Q&A Bài toán 1 (mục "Likely questions" trong script) |
+| **Luân** | 5 (Bài toán 2), **viết mới 5.7** | 23–26 | **R5:** tra kết luận thanh tra, kiểm toán, báo chí cho top case, viết 5.7; gửi Linh 1 câu kết quả cho slide 31 |
+| **Cả nhóm** | §11: tự sửa dòng của mình (các chỗ `[TODO: check]`) và tỷ lệ đóng góp | — | Q&A phần của mình |
+
+Slide 7 và 8 đã đổi chỗ (giờ 7 = Data sources, 8 = Crawl in numbers) để phần crawl chỉ đổi người nói một lần: Tuấn Đạt (5) → Lâm (6–7) → Tuấn Đạt (8) → Linh (9–16).
+
+---
+
+
 ## Lưu ý quan trọng
 
 - Ngày chính xác của Progress Report chưa công bố (TBA) — team nên tự đặt deadline nội bộ sớm hơn ngày thật vài ngày để có buffer.

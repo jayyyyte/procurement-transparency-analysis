@@ -376,9 +376,10 @@ Dataset final đã xong (`data/processed/packages.parquet`, 1.390.405 gói). Fil
 **[x] Việc B. Chốt Bài toán 1** — nhóm chốt 03/12/2026: thay regression bằng phân loại gói chỉ có 1 nhà thầu, đã triển khai bước đầu. Xem Việc 24 và §3.4.
 
 **[~] Việc C. Đưa Bài toán 1 mới vào written report và slide final** — bản nháp xong 07/12/2026 (Việc 29). Còn lại:
-- Từng thành viên sửa phần mình trong `reports/final_report_draft.docx` (bảng phân công ở trang "Notes for the team", xoá trang đó trước khi nộp), điền các chỗ **[TODO]**: tên, MSSV, giảng viên, bảng đóng góp §11.
+- **09/12/2026: chia lại việc cho đều**, xem `team-plan.md` mục "Phân công giai đoạn cuối". Bảng owner trong report, bảng người nói trong script và tên người nói trong speaker notes của slide đã cập nhật theo bảng mới; tên thành viên đã điền vào bảng đóng góp §11.
+- Từng thành viên sửa phần mình trong `reports/final_report_draft.docx` (bảng phân công ở trang "Notes for the team", xoá trang đó trước khi nộp), điền các chỗ **[TODO]**: nội dung đóng góp và tỷ lệ ở bảng §11.
 - R5 (anomaly track): đối chiếu định tính top case với tin thanh tra/kiểm toán công khai, viết vào §5.7 của report.
-- Điền tên người trình bày vào `reports/final_presentation_script.md`, tập dượt theo bản rút gọn (✂) cho mốc 20 phút.
+- Tên người trình bày đã có trong `reports/final_presentation_script.md` (09/12); tập dượt theo bản rút gọn (✂) cho mốc 20 phút.
 
 ### 4.2. Danh sách vấn đề
 
