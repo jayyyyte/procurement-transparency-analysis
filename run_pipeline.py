@@ -1,4 +1,4 @@
-"""Pipeline CLI: crawl -> parse -> clean -> eda -> model -> report.
+"""Pipeline CLI: crawl -> parse -> clean -> eda -> inference -> model -> report.
 
   python run_pipeline.py crawl [--sources tbmt,kqlcnt,khlcnt] [--start YYYY-MM-DD --end YYYY-MM-DD]
   python run_pipeline.py all                 # parse..report on crawled raw data (crawl runs separately)
@@ -20,7 +20,7 @@ import pandas as pd
 from src.config import crawl_window, load_config
 from src.logs import setup_logging
 
-STEPS = ["crawl", "parse", "clean", "eda", "model", "report"]
+STEPS = ["crawl", "parse", "clean", "eda", "inference", "model", "report"]
 
 GATE_MSG = """Full crawl đang bị KHOÁ bởi gate Phase 0 (crawl.approved_option = null trong config/config.yaml).
 Đọc reports/phase0_feasibility.md §6 (nhóm đã chốt D1 = phương án A), rồi đặt approved_option: "A".
@@ -117,6 +117,13 @@ def step_eda(cfg, args, log, df=None):
     return insights.write(df, cfg, figs, synthetic)
 
 
+def step_inference(cfg, args, log, df=None):
+    from src.eda import inference
+    if df is None:
+        df = pd.read_parquet(cfg.path("processed_dir") / "packages.parquet", columns=inference.COLUMNS)
+    return inference.write(df, cfg, args.data)
+
+
 def step_model(cfg, args, log, df=None) -> dict:
     from src.model import anomaly, single_bidder
     df = _packages(cfg) if df is None else df
@@ -158,11 +165,12 @@ def main(argv=None) -> None:
         interim = step_parse(cfg, args, log)
         df = step_clean(cfg, args, log, interim)
         step_eda(cfg, args, log, df)
+        step_inference(cfg, args, log, df)
         results = step_model(cfg, args, log, df)
         step_report(cfg, args, log, results)
         return
     {"parse": step_parse, "clean": step_clean, "eda": step_eda, "model": step_model,
-     "report": step_report}[args.step](cfg, args, log)
+     "inference": step_inference, "report": step_report}[args.step](cfg, args, log)
 
 
 if __name__ == "__main__":

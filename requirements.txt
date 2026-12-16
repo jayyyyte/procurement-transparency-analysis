@@ -2,6 +2,7 @@
 requests==2.34.2          # HTTP client cho crawler
 PyYAML==6.0.3             # đọc config/config.yaml
 numpy==2.5.3
+scipy==1.18.1             # exact binomial sign test
 pandas==3.0.6             # cleaning, integrate, EDA
 pyarrow==25.0.1           # lưu trữ Parquet
 scikit-learn==1.9.1       # Logistic Regression, Random Forest, Isolation Forest, LOF, K-means
@@ -9,4 +10,4 @@ lightgbm==4.7.0           # Gradient Boosting (§7.1); thiếu thì tự dùng H
 matplotlib==3.11.2        # biểu đồ
 networkx==3.7             # (optional) network analysis bên mời thầu - nhà thầu
 pytest==9.1.1             # unit test
-duckdb==2.0.1deue
+duckdb==2.0.1

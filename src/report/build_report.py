@@ -57,6 +57,10 @@ def build(cfg, mode: str, results: dict, logger) -> Path:
         L += [eda.split("## Số liệu chính", 1)[-1].split("## Biểu đồ", 1)[0].strip(), ""]
     L += [f"![{f.stem}]({rel(f)})" for f in sorted(figs.glob("fig0[1-8]_*.png"))] + [""]
 
+    inference = _read(reports / "statistical_inference.md")
+    if inference:
+        L += [inference.replace("# Suy luận thống kê", "#### Suy luận thống kê", 1), ""]
+
     sb = tables / "single_bidder_metrics.json"
     if sb.exists():
         m = json.loads(sb.read_text(encoding="utf-8"))

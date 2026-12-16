@@ -11,3 +11,14 @@ pip install -r requirements.txt
 python -m pytest
 python scripts/generate_fixture.py && python run_pipeline.py all --data fixture   # chạy thử trên dữ liệu tổng hợp
 ```
+
+## Suy luận thống kê cho hình 07
+
+Sau bước `clean`, chạy `python run_pipeline.py inference` để tạo
+[`reports/statistical_inference.md`](reports/statistical_inference.md).
+Chạy tiếp `python run_pipeline.py report` để đưa kết quả vào mục 3.1. Lệnh `all` đã gồm cả hai bước.
+
+Khoảng tin cậy bootstrap theo bên mời thầu cho biết chênh lệch trung vị tiết kiệm giữa hai nhóm gói
+biến động bao nhiêu khi lấy mẫu lại. Kiểm định dấu hai phía trả lời câu hỏi khác
+về mức độ phổ biến của chênh lệch dương trong cùng một bên mời thầu.
+Báo cáo cũng so sánh theo năm, lĩnh vực và các nhóm cùng đơn vị, năm, lĩnh vực.
