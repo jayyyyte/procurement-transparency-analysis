@@ -1,0 +1,88 @@
+﻿<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vietnam Procurement</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
+<header><div class="wrap bar"><strong><i data-icon="bank"></i>Vietnam Procurement</strong>
+<nav><a href="#review">Review</a><a href="#overview">Markets</a><a href="#planner">Tender planner</a><a href="#saved">Saved <span id="savedCount">0</span></a><a href="#models">Research</a><a href="#glossary">Glossary</a></nav>
+</div></header>
+<main class="wrap">
+<div class="bar heading"><div><h1></h1><div id="subtitle"></div></div>
+<div class="filters" id="filters">
+<select id="y" aria-label="Year"><option value="">All years</option><option>2026</option><option>2025</option><option>2024</option></select>
+<select id="province" aria-label="Province"><option value="">All provinces</option></select>
+<select id="sector" aria-label="Sector"><option value="">All sectors</option></select>
+<button id="reset" title="Reset filters">Reset</button></div></div>
+<p id="error" role="alert"></p>
+<section id="overview">
+<div id="cards"></div>
+<div class="charts"><article><div class="bar"><h2>Package volume</h2><select id="period" aria-label="Time interval"><option>Monthly</option><option>Quarterly</option></select></div>
+<div class="legend"><span>All packages</span><span>Competitive</span></div>
+<div id="trend"></div></article>
+<article><h2>Packages by sector</h2><div id="distribution"></div></article></div>
+<article><div class="bar tools"><h2>Market comparison</h2><div class="filters">
+<select id="group" aria-label="Compare by"><option value="province">By province</option><option value="sector">By sector</option><option value="buyer">By buyer</option></select>
+<select id="rank" aria-label="Rank by"><option value="volume">Most packages</option><option value="single">Highest single-bidder rate</option><option value="value">Highest award value</option><option value="savings">Highest median savings</option></select>
+<select id="minimum" aria-label="Minimum eligible packages"><option value="0">Any sample size</option><option value="10">10+ eligible</option><option value="50">50+ eligible</option><option value="100">100+ eligible</option></select></div></div>
+<p id="gap"></p><div id="ranking"></div>
+<small>Top 20 groups with a known name or ID. Select a group to review its packages. Eligible packages are competitive, with known savings and a positive bidder count. Median savings covers all competitive packages with savings. Partial months at both ends of the dataset.</small></article></section>
+<section id="review">
+<div class="presets" id="presets"><button data-preset="all">All packages</button><button data-preset="agree">2+ flags</button><button data-preset="single">Single bidder</button><button data-preset="tight">Savings ≤ 1%</button><button data-preset="big">Budget ≥ 10 billion VND</button></div>
+<div id="totals"></div>
+<article id="packages">
+<div class="tools toolbox">
+<div class="search"><i data-icon="search"></i><input type="search" id="q" placeholder="Search notice ID or title…" aria-label="Search packages"><select id="field" aria-label="Search in"><option value="title">Title</option><option value="buyer">Buyer</option><option value="winner">Winner</option></select></div>
+<select id="method" aria-label="Method"><option value="">All methods</option></select>
+<select id="flags" aria-label="Minimum flags"><option value="">Any flags</option><option value="1">1+ flags</option><option value="2">2+ flags</option><option value="3">All 3 flags</option></select>
+<button id="advanced" aria-expanded="false">More filters</button>
+<select id="sort" aria-label="Sort packages"><option value="priority">Review priority</option><option value="latest">Latest first</option><option value="largest">Largest awards</option><option value="saving">Lowest savings</option><option value="rule">Rule score</option><option value="forest">Isolation Forest</option><option value="lof">LOF score</option></select>
+</div>
+<div class="tools toolbox" id="extra" hidden>
+<select id="bids" aria-label="Participation"><option value="">Any bidder count</option><option value="one">1 bidder</option><option value="many">2+ bidders</option><option value="positive">Known positive count</option><option value="unknown">Missing or below 1</option></select>
+<label>Min budget<input data-vnd inputmode="numeric" id="low" placeholder="0">VND</label>
+<label>Max budget<input data-vnd inputmode="numeric" id="high" placeholder="Any">VND</label>
+<label>Max savings %<input type="number" id="maxSaving" placeholder="Any"></label>
+</div>
+<div id="scope" hidden></div>
+<div class="scroll"><table><thead><tr><th>Notice / Package</th><th>Province / Sector</th><th>Award (VND)</th><th>Savings</th><th>Bidders</th><th id="scoreLabel">Flags</th><th>Save</th></tr></thead><tbody id="items"></tbody></table></div>
+<div class="pager"><span id="page"></span><button id="prev" aria-label="Previous page">‹</button><button id="next" aria-label="Next page">›</button></div>
+</article>
+<p class="muted">Priority sorts by flag count, then rule score and award value. Each method flags its highest-scoring 5% across the full dataset. Flags support review and cannot establish misconduct.</p>
+</section>
+<section id="planner" hidden>
+<div class="pair">
+<article><div class="bar"><h2>Competitive tender</h2><button id="clearPlan">Reset inputs</button></div>
+<p id="sourcePlan" hidden></p>
+<form id="scenario">
+<div class="formgrid">
+<label>Budget (VND)<input data-vnd inputmode="numeric" name="budget" required value="1,000,000,000"></label>
+<label>Plan total (VND)<input data-vnd inputmode="numeric" name="plan" placeholder="Optional"></label>
+<label>Province<select name="province" required></select></label><label>Sector<select name="sector"></select></label>
+<label>Method<select name="kind"><option value="DTRR">Open bidding</option><option value="CHCT">Competitive quotation</option><option value="DTHC">Restricted bidding</option></select></label>
+<label>Posting month · 2026<select name="month"></select></label>
+</div>
+<div id="budgetHint"></div>
+<details><summary>Funding, procedure and submission</summary><div class="formgrid">
+<label>Plan type<select name="funding"><option value="TX">Recurrent spending</option><option value="DTPT">Development investment</option><option value="DTMS">Procurement</option></select></label>
+<label>Procedure<select name="procedure"><option value="1_MTHS">One envelope</option><option value="1_HTHS">Two envelopes</option></select></label>
+<label>Submission<select name="online"><option value="1">Online</option><option value="0">Offline</option></select></label></div></details>
+<h3>Buyer history</h3>
+<input id="buyerSearch" type="search" autocomplete="off" placeholder="Find a real buyer or enter counts below…" aria-label="Find a real buyer"><div id="suggest"></div>
+<p class="muted" id="buyerLabel"></p>
+<div class="formgrid three">
+<label>Prior openings<input name="history" type="number" min="0" max="10000000" required value="0"></label>
+<label>Single bids<input name="singles" type="number" min="0" max="10000000" required value="0"></label>
+<label>Posted in 30 days<input name="recent" type="number" min="0" max="10000000" required value="0"></label>
+</div>
+</form></article>
+<div><article id="prediction" aria-live="polite"></article><article id="similar"></article></div>
+</div>
+<article id="backtest"><div class="bar"><h2>Review threshold</h2><b id="cutValue">50%</b></div>
+<input id="threshold" type="range" min="1" max="99" value="50" aria-label="Review threshold">
+<div id="evaluation"></div></article>
+</section>
+<section id="saved" hidden></section>
+<section id="study" hidden></section>
+<footer>Local dataset · muasamcong.mof.gov.vn &nbsp; / &nbsp; 27 Feb 2024 – 2 Oct 2026</footer>
+</main>
+<dialog><form method="dialog"><button aria-label="Close">×</button></form><div id="info"></div></dialog>
+<script src="/study.js"></script><script src="/work.js"></script><script src="/app.js"></script></html>
