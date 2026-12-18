@@ -1,6 +1,8 @@
 ﻿"""Local read-only dashboard for processed procurement data."""
 import argparse
 import json
+import os
+import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -19,6 +21,17 @@ DATA = ROOT / "data/processed"
 
 
 def load():
+    db_path = Path(os.environ["UI_DUCKDB_PATH"]) if os.environ.get("UI_DUCKDB_PATH") else DATA / "dashboard.duckdb"
+    if db_path.exists():
+        db = duckdb.connect(str(db_path), read_only=True)
+        mem = os.environ.get("DUCKDB_MEMORY_LIMIT", "220MB")
+        threads = int(os.environ.get("DUCKDB_THREADS", "2"))
+        tmp_dir = Path(tempfile.gettempdir()) / "duckdb_tmp"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        db.execute(f"SET memory_limit='{mem}'")
+        db.execute(f"SET threads={threads}")
+        db.execute(f"SET temp_directory='{tmp_dir.as_posix()}'")
+        return db
     db = duckdb.connect()
     db.read_parquet(str(DATA / "packages.parquet")).create_view("packages")
     scores = DATA / "anomaly_scores.parquet"
@@ -104,8 +117,25 @@ def query(db, route, params):
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_HEAD(self):
+        url = urlsplit(self.path)
+        if url.path in ("/", "/health"):
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+        else:
+            self.send_error(404)
+
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == "/health":
+            body = b'{"status":"ok"}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         files = {"/work.js": ("work.js", "text/javascript"), "/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
                  "/study.js": ("study.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
         if url.path in files:
@@ -131,10 +161,15 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=8050)
+    parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8050")))
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
+    with ThreadingHTTPServer((args.host, args.port), Handler) as server:
         server.db = load()
-        Thread(target=planner.train, args=(DATA / "packages.parquet",), daemon=True).start()
-        print(f"http://127.0.0.1:{args.port}", flush=True)
+        model_path = Path(os.environ["UI_PLANNER_PATH"]) if os.environ.get("UI_PLANNER_PATH") else DATA / "planner_model.joblib"
+        if model_path.exists():
+            planner.load_artifact(model_path)
+        else:
+            Thread(target=planner.train, args=(DATA / "packages.parquet",), daemon=True).start()
+        print(f"http://{args.host}:{args.port}", flush=True)
         server.serve_forever()

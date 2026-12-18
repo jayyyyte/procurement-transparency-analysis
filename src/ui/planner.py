@@ -55,6 +55,23 @@ class Planner:
             traceback.print_exc()
             self.state = "unavailable"
 
+    def load_artifact(self, path):
+        try:
+            import joblib
+            payload = joblib.load(path)
+            self.name = payload["name"]
+            self.pipe = payload["pipe"]
+            self.cats = payload["cats"]
+            self.prior = payload["prior"]
+            self.actual = payload["actual"]
+            self.ids = payload["ids"]
+            self.prob = payload["prob"]
+            self.cutoff = payload["cutoff"]
+            self.state = "ready"
+        except Exception:
+            traceback.print_exc()
+            self.state = "unavailable"
+
     def predict(self, params):
         if self.state != "ready":
             return dict(state=self.state)

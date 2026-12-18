@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: vietnam-procurement-dashboard
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 180MB
+      - key: DUCKDB_THREADS
+        value: "2"
