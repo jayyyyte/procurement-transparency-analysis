@@ -164,12 +164,14 @@ if __name__ == "__main__":
     parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8050")))
     args = parser.parse_args()
+    # Load everything before binding: an open port tells the host we can answer.
+    db = load()
+    model_path = Path(os.environ["UI_PLANNER_PATH"]) if os.environ.get("UI_PLANNER_PATH") else DATA / "planner_model.joblib"
+    if model_path.exists():
+        planner.load_artifact(model_path)
+    else:
+        Thread(target=planner.train, args=(DATA / "packages.parquet",), daemon=True).start()
     with ThreadingHTTPServer((args.host, args.port), Handler) as server:
-        server.db = load()
-        model_path = Path(os.environ["UI_PLANNER_PATH"]) if os.environ.get("UI_PLANNER_PATH") else DATA / "planner_model.joblib"
-        if model_path.exists():
-            planner.load_artifact(model_path)
-        else:
-            Thread(target=planner.train, args=(DATA / "packages.parquet",), daemon=True).start()
+        server.db = db
         print(f"http://{args.host}:{args.port}", flush=True)
         server.serve_forever()
