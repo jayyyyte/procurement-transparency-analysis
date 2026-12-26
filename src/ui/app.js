@@ -87,7 +87,7 @@ function stats({total,months:series,sectors,groups}){
  months=series
  const rate=r=>r.known?100*r.single_count/r.known:null
  $('cards').innerHTML=[
-  ['file','Total packages',r=>r.n,fmt,'All award methods'],
+  ['file','Total packages',r=>r.n,fmt,''],
   ['users','Competitive',r=>r.competitive,fmt,pct(100*total.competitive/total.n)+' of packages'],
   ['user','Single-bidder rate',rate,pct,fmt(total.single_count)+' / '+fmt(total.known)+' eligible'],
   ['percent','Median savings',r=>r.savings,pct,'Competitive packages']
@@ -182,10 +182,10 @@ function list(p=0){
  fetchData('list',params,({total:t,items})=>{
   $('packages').setAttribute('aria-busy','false')
   $('totals').innerHTML=tiles([
-   ['Matching packages',fmt(t.n),fmt(t.scored||0)+' with anomaly scores','file'],
-   ['Award value',money(t.awarded),t.awarded==null?'No recorded awards':fmt(t.awarded)+' VND','bank'],
+   ['Matching packages',fmt(t.n),'<span class="outof">of '+fmt(t.all)+' packages</span>','file'],
+   ['Award value',money(t.awarded),'','bank'],
    ['Single bidder',fmt(t.singles||0),'Competitive packages','user'],
-   ['Multiple flags',fmt(t.consensus||0),'At least 2 methods agree','flag']
+   ['Multiple flags',fmt(t.consensus||0),'2+ methods','flag']
   ])
   const scoreKey=scoreKeys[params.sort]
   $('scoreLabel').textContent=scoreKey?$('sort').selectedOptions[0].text:'Flags'
@@ -253,26 +253,29 @@ function detail(id){
  if(!dialog.open)dialog.showModal()
  fetchData('detail',{id},r=>{
   if(!r){$('info').textContent='Package unavailable.';return}
-  const data={
-   Buyer:r.buyer,Winner:r.winner,'Budget (VND)':fmt(r.budget),'Award (VND)':fmt(r.price),
-   Method:translate(r.selection),Province:r.province,'Result posted':r.published,Bidders:fmt(r.bidders),
-   Savings:percentage(r.saving),Flags:r.flags==null?'Unscored':r.flags+' of 3 methods',
-   'Rule score':score(r.score_rule),'Isolation Forest':score(r.score_iforest),LOF:score(r.score_lof)
-  }
   const peer=r.peers, rel=r.relationship, ranks=r.ranks
-  const detectors=ranks?'<h3>Screening results</h3>'+table(['Detector','Rank','Decision'],
+  const data={
+   Buyer:r.buyer,Winner:r.winner,
+   ...(r.winner&&rel.awards?{'Wins with this buyer':fmt(rel.wins)+' of '+fmt(rel.awards)+' awards'}:{}),
+   'Budget (VND)':fmt(r.budget),'Award (VND)':fmt(r.price),
+   Method:translate(r.selection),Province:r.province,'Result posted':r.published
+  }
+  const share=rank=>{const v=100*rank/ranks.n;return v<.1?'Top <0.1%':'Top '+fmt(v,1)+'%'}
+  // Peer comparison gives context. It does not explain Isolation Forest or LOF scores.
+  const comparison=table(['','This package','Similar packages'],[
+   ['Bidders','<b>'+fmt(r.bidders)+'</b>',r.method==='Cạnh tranh'&&peer.single_rate!=null?fmt(100*peer.single_rate,1)+'% had one bidder':'—'],
+   ['Savings','<b>'+percentage(r.saving)+'</b>',peer.typical==null?'—':percentage(peer.typical)+' median']])
+  const detectors=ranks?'<h3>Flagged by '+r.flags+' of 3 methods</h3>'+table(['Method','Most unusual','Result'],
    [['Rules',ranks.rule_rank],['Isolation Forest',ranks.forest_rank],['Local Outlier Factor',ranks.lof_rank]].map(
-    ([name,rank])=>[name,fmt(rank),rank<=ranks.k?'<b>Flagged</b>':'Below cutoff']))+
-   '<small>Rank 1 is most unusual. Each detector flags the top '+fmt(ranks.k)+' of '+fmt(ranks.n)+' scored awards.</small>':''
+    ([name,rank])=>[name,share(rank),rank<=ranks.k?'<b>Flagged</b>':'Not flagged'])):'<h3>'+(r.flags==null?'Not scored':'Flagged by '+r.flags+' of 3 methods')+'</h3>'
   const canPlan=r.method==='Cạnh tranh'&&['DTRR','CHCT','DTHC'].includes(r.kind)&&r.province&&r.budget>0
   $('info').innerHTML=`<small>${esc(id)} · ${esc(translate(r.sector))}</small><h2>${esc(r.title)}</h2>
    <div class="actions">${saveButton(id)}${canPlan?'<button id="simulate">Use in planner</button>':''}</div>
-   <div class="context"><b>Compare with similar packages</b>
-   <p>${fmt(peer.n)} other packages in ${r.y} with the same sector and method, a budget of 0.5–2× this one and known savings. Median savings <b>${percentage(peer.typical)}</b> vs <b>${percentage(r.saving)}</b> here.</p>
-   ${r.winner&&rel.awards?`<p>This exact winner name appears in <b>${fmt(rel.wins)} of ${fmt(rel.awards)}</b> awards with a named winner from this buyer across the dataset (${fmt(rel.amount)} VND).</p>`:''}
-   <div class="actions">${r.buyer_id?'<button id="byBuyer">All buyer packages ↗</button>':''}${r.winner?'<button id="byWinner">All winner packages ↗</button>':''}</div></div>
+   <div class="context"><h3>${r.flags?'Why look at this package?':'Compared with similar packages'}</h3>${comparison}
+   <small>${fmt(peer.n)} similar packages · ${r.y}, same sector and method, 0.5–2× budget</small></div>
    ${detectors}<dl>${Object.entries(data).map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')}</dl>
-   <small>Methods use different scales. Review source documents before drawing conclusions. Name variants and joint awards may affect winner counts.</small>`
+   <div class="actions">${r.buyer_id?'<button id="byBuyer">All buyer packages ↗</button>':''}${r.winner?'<button id="byWinner">All winner packages ↗</button>':''}</div>
+   <small>A flag is not proof of wrongdoing. Check the source documents.</small>`
   dialog.scrollTop=0
   $('info').querySelector('.bookmark').onclick=e=>{toggle(r);e.currentTarget.textContent=saved[id]?'★ Saved':'☆ Save';if(active()==='saved')renderSaved();if(active()==='review')list(page)}
   if(r.buyer_id)$('byBuyer').onclick=()=>openReview({buyer_id:r.buyer_id},r.buyer)
@@ -282,17 +285,18 @@ function detail(id){
 }
 function active(){
  const key=location.hash.slice(1)
- return Object.hasOwn(pages,key)&&key!=='packages'?key:'review'
+ return Object.hasOwn(pages,key)&&key!=='packages'?key:'home'
 }
 function refresh(){
  const tab=active()
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+(steps.includes(tab)?'models':tab)))
  $('error').textContent=''
  $('filters').hidden=!['overview','review'].includes(tab)
- for(const key of ['overview','review','planner','saved','study'])$(key).hidden=key!==(steps.includes(tab)||tab==='glossary'?'study':tab)
+ for(const key of ['home','overview','review','planner','saved','study'])$(key).hidden=key!==(steps.includes(tab)||tab==='glossary'?'study':tab)
  document.querySelector('h1').textContent=pages[tab][0]
  $('subtitle').textContent=pages[tab][1]
  if(tab==='review')list()
+ else if(tab==='home')fetchData('list',{},({total})=>{if(active()==='home')$('subtitle').textContent=fmt(total.all)+' public tender packages in Vietnam. No one can read them all.'})
  else if(tab==='overview')fetchData('stats',readFields([...common,'group','rank','minimum']),stats)
  else if(tab==='planner'){recalculate();evaluatePlan()}
  else if(tab==='saved')renderSaved()

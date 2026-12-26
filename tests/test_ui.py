@@ -90,6 +90,7 @@ def test_market_and_review_share_filters(db):
     filters = dict(p, flags="2", method="Cạnh tranh", bids="one", field="buyer", q="benh vien")
     assert search(db, filters)["total"]["n"] == 2
     assert search(db, dict(filters, flags="3"))["total"]["n"] == 0
+    assert search(db, dict(filters, flags="3"))["total"]["all"] == 6
     assert search(db, dict(filters, q="' OR 1=1 --"))["items"] == []
     assert planning(db, "/history", dict(buyer_id="ID", month=6))["history"] == 0
     assert planning(db, "/history", dict(buyer_id="ID", month=7))["history"] == 3

@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vietnam Procurement</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css">
-<header><div class="wrap bar"><strong><i data-icon="bank"></i>Vietnam Procurement</strong>
+<header><div class="wrap bar"><a class="brand" href="#home"><strong><i data-icon="bank"></i>Vietnam Procurement</strong></a>
 <nav><a href="#review">Review</a><a href="#overview">Markets</a><a href="#planner">Tender planner</a><a href="#saved">Saved <span id="savedCount">0</span></a><a href="#models">Research</a><a href="#glossary">Glossary</a></nav>
 </div></header>
 <main class="wrap">
@@ -13,6 +13,11 @@
 <select id="sector" aria-label="Sector"><option value="">All sectors</option></select>
 <button id="reset" title="Reset filters">Reset</button></div></div>
 <p id="error" role="alert"></p>
+<section id="home" hidden>
+<div class="pair">
+<a class="entry" href="#review"><i data-icon="search"></i><h2>Review awarded packages</h2><span>See which awards look unusual, and why.</span></a>
+<a class="entry" href="#planner"><i data-icon="flag"></i><h2>Check a tender before posting</h2><span>Estimate the risk of a single bidder.</span></a>
+</div></section>
 <section id="overview">
 <div id="cards"></div>
 <div class="charts"><article><div class="bar"><h2>Package volume</h2><select id="period" aria-label="Time interval"><option>Monthly</option><option>Quarterly</option></select></div>
@@ -24,7 +29,7 @@
 <select id="rank" aria-label="Rank by"><option value="volume">Most packages</option><option value="single">Highest single-bidder rate</option><option value="value">Highest award value</option><option value="savings">Highest median savings</option></select>
 <select id="minimum" aria-label="Minimum eligible packages"><option value="0">Any sample size</option><option value="10">10+ eligible</option><option value="50">50+ eligible</option><option value="100">100+ eligible</option></select></div></div>
 <p id="gap"></p><div id="ranking"></div>
-<small>Top 20 groups with a known name or ID. Select a group to review its packages. Eligible packages are competitive, with known savings and a positive bidder count. Median savings covers all competitive packages with savings. Partial months at both ends of the dataset.</small></article></section>
+<small>Top 20. Eligible = competitive, with known savings and bidder count.</small></article></section>
 <section id="review">
 <div class="presets" id="presets"><button data-preset="all">All packages</button><button data-preset="agree">2+ flags</button><button data-preset="single">Single bidder</button><button data-preset="tight">Savings ≤ 1%</button><button data-preset="big">Budget ≥ 10 billion VND</button></div>
 <div id="totals"></div>
@@ -46,7 +51,7 @@
 <div class="scroll"><table><thead><tr><th>Notice / Package</th><th>Province / Sector</th><th>Award (VND)</th><th>Savings</th><th>Bidders</th><th id="scoreLabel">Flags</th><th>Save</th></tr></thead><tbody id="items"></tbody></table></div>
 <div class="pager"><span id="page"></span><button id="prev" aria-label="Previous page">‹</button><button id="next" aria-label="Next page">›</button></div>
 </article>
-<p class="muted">Priority sorts by flag count, then rule score and award value. Each method flags its highest-scoring 5% across the full dataset. Flags support review and cannot establish misconduct.</p>
+<p class="muted">Each method flags its most unusual 5%. A flag is not proof of wrongdoing.</p>
 </section>
 <section id="planner" hidden>
 <div class="pair">
@@ -66,7 +71,7 @@
 <label>Procedure<select name="procedure"><option value="1_MTHS">One envelope</option><option value="1_HTHS">Two envelopes</option></select></label>
 <label>Submission<select name="online"><option value="1">Online</option><option value="0">Offline</option></select></label></div></details>
 <h3>Buyer history</h3>
-<input id="buyerSearch" type="search" autocomplete="off" placeholder="Find a real buyer or enter counts below…" aria-label="Find a real buyer"><div id="suggest"></div>
+<input id="buyerSearch" type="search" autocomplete="off" placeholder="Find a buyer…" aria-label="Find a real buyer"><div id="suggest"></div>
 <p class="muted" id="buyerLabel"></p>
 <div class="formgrid three">
 <label>Prior openings<input name="history" type="number" min="0" max="10000000" required value="0"></label>

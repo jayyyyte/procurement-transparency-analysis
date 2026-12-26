@@ -181,3 +181,21 @@ dialog th,dialog td{padding:9px 12px}
 dialog .scroll{margin-bottom:8px}
 @media(max-width:650px){.driver{font-size:11px}#totals .card{padding:10px}#totals .card b{font-size:17px}}
 
+
+
+a.brand{padding:0;border:0;color:white}
+.entry{display:grid;height:auto;gap:12px;justify-items:start;padding:34px;background:white;border:1px solid var(--line);border-radius:14px;color:var(--gray);font-size:16px}
+.entry:hover{color:var(--gray);border-color:#96baff;background:#f7faff}
+.entry i{padding:12px;border-radius:12px;background:#e7f0ff;color:#215fd5}.entry i svg{width:26px;height:26px}
+.entry h2{font-size:22px;color:#142640}
+#home .pair{gap:18px}
+#subtitle:empty,#buyerLabel:empty,.card small:empty{display:none}
+.outof{font-size:14px;font-weight:600;color:#33465c}
+.context h3{margin:0 0 6px}
+.context th{background:transparent}.context td{font-size:15px}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;font-size:13px;color:var(--gray)}
+#prediction #benchmark{color:#60728a}
+#planner .alert{padding:12px 14px;border-radius:8px;background:#e6f6f1;color:#0a6b57;font-weight:600;font-size:15px}
+#planner .alert.high{background:#ffe7e4;color:#a52b27}
+.driver{grid-template-columns:34% 1fr 84px}
+#prediction .actions{margin-top:18px}

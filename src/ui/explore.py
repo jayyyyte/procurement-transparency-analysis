@@ -77,7 +77,8 @@ def search(db, p):
     total = rows(db, """SELECT count(*) n, sum(price) awarded, count(price) awarded_count,
                  countif(flags>=2) consensus, count(flags) scored,
                  countif(bidders=1 AND method='Cạnh tranh') singles,
-                 countif(saving<=0.01) near_budget
+                 countif(saving<=0.01) near_budget,
+                 (SELECT count(*) FROM bids) "all"
                  """ + source, args)[0]
     items = rows(db, """SELECT id,title,sector,province,buyer,winner,budget,price,method,
                  bidders,saving,flags,score_rule,score_iforest,score_lof

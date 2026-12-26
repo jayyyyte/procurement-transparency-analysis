@@ -12,6 +12,21 @@ python -m pytest
 python scripts/generate_fixture.py && python run_pipeline.py all --data fixture   # chạy thử trên dữ liệu tổng hợp
 ```
 
+## Vietnam Procurement dashboard
+
+Run `python -m src.ui` from the project root with the project dependencies installed.
+On Windows use `.\.venv\Scripts\python.exe -m src.ui`. Open [the home page](http://127.0.0.1:8050) and pick one of the two tasks.
+Use `--port 8051` to change the port. Restart after replacing the data.
+
+The local server and browser code live in `src/ui/`. Use `data/processed/packages.parquet`
+and the corresponding `anomaly_scores.parquet` and `reports/tables/` from the same run.
+
+- **Review** filters by buyer, winner, sector, location, budget, participation, savings and flags. Open a package to compare similar awards, see how unusual each detector finds it and follow buyer or winner links. Percentile positions use the original score order for ties and appear only when they reproduce the saved flag counts. Missing scores appear as unscored.
+- **Saved** stores shortlisted records, status and notes in this browser's local storage. Export CSV to keep a copy. Savings in the CSV are fractions. Clear old snapshots before comparing different data releases.
+- **Markets** ranks buyers, provinces and sectors within the selected year, province and sector. Set a minimum sample size before comparing rates. The single-bidder denominator here requires known savings, unlike Review and the classifier.
+- **Tender planner** fits the project's boosting classifier in memory on startup using the same temporal split and feature builder. Other pages work while it trains. Compare hypothetical 2026 inputs, see which inputs raise or lower the estimate (LightGBM contributions), and vary the threshold on the historical holdout. Buyer counts use openings before the first of the selected month. Comparable tenders span all years and do not feed the prediction. Loading a package copies its attributes into an October 2026 scenario. This is a simulation, not an original posting-time forecast. Scores are estimates, and threshold experiments need separate validation before operational use.
+- **Research** contains the full-sample queries and saved experiments. Collection counts and inference notes quote the December 2026 snapshots in `reports/data_quality.md` and `reports/statistical_inference.md`. Review those notes in `src/ui/study.js` if the dataset changes.
+
 ## Suy luận thống kê cho hình 07
 
 Sau bước `clean`, chạy `python run_pipeline.py inference` để tạo

@@ -23,18 +23,19 @@ const translate=s=>terms[s]??s
 const steps=['data','competition','savings','models','anomalies','extensions']
 const labels=['Data quality','Competition','Savings','Prediction','Anomalies','Extensions']
 const pages={
- review:['Package review','Find awards to investigate and save evidence for follow-up.'],
- saved:['Saved packages','Compare awards, record review notes and export your shortlist. Saved in this browser only.'],
- planner:['Tender planner','Estimate single-bidder risk before opening. Change any input to recalculate.'],
- overview:['Market benchmarks','27 Feb 2024 – 2 Oct 2026 · National e-procurement records'],
+ home:['Which tenders deserve a closer look?',''],
+ review:['Package review',''],
+ saved:['Saved packages','Stored in this browser only.'],
+ planner:['Tender planner',''],
+ overview:['Market benchmarks',''],
  packages:['Package explorer','Select a row to inspect the award. Titles and names retain their original Vietnamese spelling.'],
- data:['What does one row represent?','Follow a tender from collection to a unique package.'],
- competition:['How common is a single bidder?','The answer depends on which competitive packages we count.'],
- savings:['Do savings differ by bidder count?','Savings = 100 × (1 − award price / package budget). Each package carries equal weight.'],
- models:['Can we predict a single bidder?','Before opening · Rank competitive tenders using information available when posted.'],
- anomalies:['Does one bidder trigger a flag?','After award · Compare three screening methods and inspect individual records.'],
- extensions:['What other patterns emerge?','Exploratory analysis of package types and buyer–winner relationships.'],
- glossary:['English–Vietnamese glossary','Procurement terms, model evaluation and statistical concepts.']
+ data:['What does one row represent?',''],
+ competition:['How common is a single bidder?',''],
+ savings:['Do savings differ by bidder count?','Savings = 1 − award price / budget'],
+ models:['Can we predict a single bidder?','Using only information available when posted.'],
+ anomalies:['Does one bidder trigger a flag?',''],
+ extensions:['What other patterns emerge?','Exploratory analysis'],
+ glossary:['English–Vietnamese glossary','']
 }
 function table(headers,body){
  if(!body.length)return '<p>No saved rows available.</p>'
@@ -55,16 +56,15 @@ function dataPage({data:[r],quality:q,missing}){
  const fields={gia_trung_thau:'Award price',ten_du_an:'Project title',tinh_thanh:'Province',nha_thau_trung_thau:'Winner',so_nha_thau_tham_du:'Bidder count',thoi_gian_thuc_hien_hop_dong:'Contract duration'}
  return note(fmt(r.packages)+' rows · '+fmt(r.unique_ids)+' distinct notice IDs. '+(r.packages===r.unique_ids?'Each package appears once.':'Check duplicate or missing IDs.'))+
  pair(panel('From public records to packages',
- '<p>The crawler collects tender notices, award results and procurement plans from muasamcong.mof.gov.vn. The pipeline parses compressed batches, resolves duplicate notice IDs and joins plans by plan ID.</p>'+
- '<h3>December 2026 quality report</h3>'+
+ '<small>December 2026 quality report</small>'+
  table(['Processing stage','Records'],[['Raw notices and results','1,593,673'],['Repeat IDs removed','−35,650'],['Outside the plan-type scope','−167,618'],['Packages retained','1,390,405']])+
  '<p>98.4% matched a plan. Plan type approximates public funding, so coverage is imperfect.</p>'),
  panel('What is missing?',
  bars([['With an award price',q.awarded,ratio(q.awarded/r.packages)],['Without an award price',r.packages-q.awarded,ratio(1-q.awarded/r.packages)]],r.packages)+
- '<p>'+fmt(q.extreme)+' price ratios fall outside 0.30–1.20. See Savings for a sensitivity check.</p>'+
+ '<p>'+fmt(q.extreme)+' price ratios fall outside 0.30–1.20.</p>'+
  table(['Field · saved report','Missing','With award¹'],missing.filter(x=>fields[x.field]).map(x=>[fields[x.field],pct(x.missing_pct),pct(x.missing_pct_with_result)]))+
  '<small>¹ Missing among awarded packages. Recent notices have had less time to receive results.</small>'))+
- more('Reproduce the pipeline and view software credits',`<p>Run from the project root. The fixture uses separate synthetic data. The final command queries the real dataset.</p><pre>python scripts/generate_fixture.py
+ more('Reproduce the pipeline and view software credits',`<pre>python scripts/generate_fixture.py
 python run_pipeline.py all --data fixture
 python -m pytest
 python scripts/demo_duckdb.py --all</pre>
@@ -73,63 +73,61 @@ python scripts/demo_duckdb.py --all</pre>
 function competitionPage({data:[r],methods,places}){
  const n=r.total-r.missing-r.below_one
  const budgets=methods.reduce((a,b)=>a+b.budget,0)
- return note(fmt(r.single)+' packages recorded exactly one bidder. Excluding unknown and nonpositive counts changes the denominator.')+
+ return note(fmt(r.single)+' packages had exactly one bidder. The rate depends on the denominator.')+
  pair(panel('Same numerator, two rates',bars([
   ['All '+fmt(r.total)+' competitive packages with savings',r.pct_all,pct(r.pct_all)],
   [fmt(n)+' with a positive bidder count',r.pct_known_positive,pct(r.pct_known_positive)]
- ],100)+'<p>'+fmt(r.missing)+' counts are missing and '+fmt(r.below_one)+' are below one. The overview and the savings comparison use the second group.</p>'),
+ ],100)+'<p>'+fmt(r.missing)+' counts are missing and '+fmt(r.below_one)+' are below one. Markets uses the second rate.</p>'),
  panel('Top five provinces by package count',bars(places.map(r=>[r.place,r.n]))))+
  panel('Procurement methods across the full dataset',table(['Method','Packages','Share of budget','Median savings'],methods.map(r=>[translate(r.method),fmt(r.n),ratio(r.budget/budgets),pct(r.savings)]))+
- '<p>Direct awards account for many small packages. Only competitive methods enter the single-bidder analysis.</p>')
+ '<small>Only competitive methods enter the single-bidder analysis.</small>')
 }
 function savingsPage({data,groups}){
  const [a,b]=data
  if(!a||!b)return '<p>Both groups are needed to compare savings.</p>'
- return note('Median savings differ by '+fmt(b.median_pct-a.median_pct,2)+' percentage points. Sector, size and buyer characteristics could influence both measures. The gap is descriptive.')+
+ return note('Median savings differ by '+fmt(b.median_pct-a.median_pct,2)+' percentage points. This is a descriptive gap, not a causal effect.')+
  pair(panel('Median savings by participation',bars(data.map(r=>[r.bidders+' bidder'+(r===a?'':'s')+' · '+fmt(r.packages)+' packages',r.median_pct,pct(r.median_pct)]))+
  '<h3>Exclude extreme price ratios</h3><p>Keeping awards between 30% and 120% of budget gives '+pct(a.filtered_pct)+' versus '+pct(b.filtered_pct)+'.</p>'+
  '<h3>Uncertainty · December 2026 inference report</h3><p>Resampling buyers 1,999 times gives a 95% interval of <b>6.34–7.07 percentage points</b> for the overall gap. Among buyers with both groups and no tie, 81.06% have a positive gap (two-sided sign test, p &lt; 0.0001).</p>'),
- panel('Do the groups differ within each segment?',table(['Year or sector','1 bidder','2+ bidders','Gap (pp)'],groups.map(r=>[translate(r.category),pct(r.one_bid),pct(r.multi),r.multi==null||r.one_bid==null?'—':fmt(r.multi-r.one_bid,2)]))+'<small>Publication year and sector are separate breakdowns. The first and last years are partial.</small>'))
+ panel('Do the groups differ within each segment?',table(['Year or sector','1 bidder','2+ bidders','Gap (pp)'],groups.map(r=>[translate(r.category),pct(r.one_bid),pct(r.multi),r.multi==null||r.one_bid==null?'—':fmt(r.multi-r.one_bid,2)]))+'<small>The first and last years are partial.</small>'))
 }
 function predictionPage({data,metrics:m,ablation,importance,deciles}){
  if(!data.length)return unavailable
  const best=data[0], baseline=data.find(r=>r.method==='Buyer history')
  const headline=note(esc(best.method)+' led five-fold temporal cross-validation (ROC AUC '+score(best.cv_auc)+'). Its later test AUC was '+score(best.test_auc)+(baseline?' versus '+score(baseline.test_auc)+' for buyer history alone.':'.'))
  const leaderboard=panel('Saved experiments · ranked by validation AUC',
- table(['Model','Mean CV AUC','Test AUC','Test F1'],data.map(r=>[esc(r.method),score(r.cv_auc),score(r.test_auc),score(r.test_f1)]))+
- '<p>ROC AUC measures ranking across thresholds. F1 balances precision and recall at a chosen threshold. Selecting by the later test scores would bias the evaluation.</p>')
+ table(['Model','Mean CV AUC','Test AUC','Test F1'],data.map(r=>[esc(r.method),score(r.cv_auc),score(r.test_auc),score(r.test_f1)])))
  if(!m?.comparison)return headline+leaderboard+unavailable
  const c=m.confusion_best
  const features={lich_su_ty_le_1nt:'Buyer single-bid rate',tinh_thanh:'Province',linh_vuc:'Sector',lich_su_log_so_goi:'Buyer volume (log)',log_gia_goi:'Budget (log)'}
  return headline+pair(leaderboard,panel('Which packages enter the model?',
- '<p>Predict one bidder versus two or more. The '+fmt(m.rows)+' competitive records have a positive budget, buyer ID, posting date and a positive bidder count. Savings can be missing.</p>'+
+ '<p>Predict one bidder versus two or more. The '+fmt(m.rows)+' competitive records have a budget, buyer ID, posting date and bidder count.</p>'+
  table(['Time split','Packages'],[['Training',fmt(m.train_rows)],['Labels unavailable at cutoff',fmt(m.rows-m.train_rows-m.test_rows)],['Test after '+esc(m.test_after),fmt(m.test_rows)]])+
- '<p>Buyer history uses only bids opened before each posting. Current bidder count, award price and savings are excluded from inputs. The test set covers the last six months.</p>'))+
+ '<p>Buyer history uses only bids opened before each posting. Bidder count, award price and savings are never inputs.</p>'))+
  pair(panel('Which inputs help?',table(['Feature set','Inputs','Test AUC'],ablation.map((r,i)=>[['Package details','+ Buyer history','+ Volume and budget share','+ Bidding window'][i],r.so_dac_trung,score(r.ROC_AUC)]))+
- '<p>The main model uses 13 features. Extensions to the submission deadline could leak future information, so the bidding window is a sensitivity check only.</p>'),
- panel('Largest AUC drops after shuffling',bars(importance.slice(0,5).map(r=>[features[r.feature]??r.feature,Object.values(r).at(-1),score(Object.values(r).at(-1))]))+'<small>Permutation importance measures reliance on each input.</small>'))+
+ '<p>The main model uses 13 features. The bidding window could leak future information, so it is a sensitivity check only.</p>'),
+ panel('Largest AUC drops after shuffling',bars(importance.slice(0,5).map(r=>[features[r.feature]??r.feature,Object.values(r).at(-1),score(Object.values(r).at(-1))]))))+
  more('Test metrics, errors and calibration',table(['Model','PR AUC','Accuracy','Precision','Recall','F1','Brier ↓','CV AUC SD'],m.comparison.map(r=>[esc(translate(r.model)),...[r.test_PR_AUC,r.test_accuracy,r.test_precision,r.test_recall,r.test_F1,r.test_brier,r.cv_ROC_AUC_std].map(score)]))+
  pair(panel(esc(m.best_model)+' at threshold 0.50',table(['Actual','Predicted 1','Predicted 2+'],[['1 bidder',fmt(c.tp),fmt(c.fn)],['2+ bidders',fmt(c.fp),fmt(c.tn)]])+
- '<p>'+fmt(c.fp)+' false alarms and '+fmt(c.fn)+' missed single bids. Set any operational threshold using review capacity and the cost of missed cases.</p><p>Test AUC with buyer history was '+score(m.auc_with_history)+' versus '+score(m.auc_without_history)+' for buyers without history.</p>'),
+ '<p>'+fmt(c.fp)+' false alarms and '+fmt(c.fn)+' missed single bids.</p><p>Test AUC with buyer history was '+score(m.auc_with_history)+' versus '+score(m.auc_without_history)+' for buyers without history.</p>'),
  panel('Predicted and observed single bids',table(['Decile','Packages','Predicted','Observed'],deciles.map(r=>[r.nhom,fmt(r.so_goi),ratio(r.xac_suat_du_doan_tb),ratio(r.ty_le_1nt_thuc_te)])))))
 }
 function anomaliesPage({data,summary:s,cases}){
  const r=data[0]
- const example=r?panel('Live package check',record(r.ma_tbmt)+'<p>'+fmt(r.bidders)+' bidder · '+pct(r.savings_pct)+' savings · <b>'+r.flags_out_of_three+' of 3 flags</b></p><p>Single participation alone does not guarantee a flag. Select the notice ID to inspect all three scores.</p>'):panel('Live package check','Example or scores unavailable.')
+ const example=r?panel('Live package check',record(r.ma_tbmt)+'<p>'+fmt(r.bidders)+' bidder · '+pct(r.savings_pct)+' savings · <b>'+r.flags_out_of_three+' of 3 flags</b></p><p>One bidder alone does not guarantee a flag.</p>'):panel('Live package check','Example or scores unavailable.')
  if(!s?.agreement)return example+unavailable
- return note('Each method flags its top '+ratio(s.contamination)+' ('+fmt(s.k_flagged_per_method)+' of '+fmt(s.rows)+' scored awards). There are no verified violation labels. Flags prioritize review and cannot establish misconduct.')+
+ return note('Each method flags its top '+ratio(s.contamination)+' ('+fmt(s.k_flagged_per_method)+' of '+fmt(s.rows)+' scored awards). There are no verified violation labels, so a flag is not proof of wrongdoing.')+
  pair(example,panel('How many methods agree?',bars(Object.entries(s.consensus_counts).map(([k,n])=>[k+' of 3 methods',n,fmt(n)]),s.rows)))+
  pair(panel('Three ways to screen awards',
  '<p>Include direct awards and competitive packages with a usable price ratio, buyer and winner.</p><p><b>Rules</b> weight a competitive single bid at 40%, proximity to budget at 30% (95–99% ramp) and repeat wins with the buyer in 180 days at 30% (capped at six).</p><p><b>Isolation Forest</b> finds records that random splits isolate quickly. <b>Local Outlier Factor (LOF)</b> compares local density with nearby packages.</p>'),
  panel('Overlap between methods',table(['Pair','Jaccard','Spearman'],s.agreement.map(a=>[esc(a.cap),score(a.jaccard_flagged),score(a.spearman_score)]))+
- '<p>Jaccard divides shared flags by all distinct flags in a pair. Spearman compares score rankings. Low overlap means the methods surface different cases.</p>'))+
+ '<p>Low overlap means the methods surface different cases.</p>'))+
  panel('Review queue · saved examples',table(['Notice ID','Bidders','Award / budget','Wins in 180 days','Rule','Isolation Forest','LOF','Flags'],cases.map(x=>[record(x.ma_tbmt),fmt(x.so_nha_thau_tham_du),ratio(x.ty_le_trung_thau),fmt(x.wins_in_window),score(x.score_rule),score(x.score_iforest),score(x.score_lof),x.n_methods_flagged])))
 }
 function extensionsPage({clusters,silhouette,network}){
- return panel('K-means · package profiles',table(['Cluster','Packages','Main sector','Median budget (VND)','Median savings','Mean bidders','Direct awards'],clusters.map(r=>[r.cluster,fmt(r.so_goi),translate(r.linh_vuc_chinh),fmt(r.gia_goi_trung_vi_ty*1e9),ratio(r.tiet_kiem_trung_vi),fmt(r.so_nha_thau_tb,2),ratio(r.ty_le_chi_dinh)]))+
- '<p>Clusters use price, savings, participation and procurement method. Higher silhouette scores indicate better separation.</p>')+
+ return panel('K-means · package profiles',table(['Cluster','Packages','Main sector','Median budget (VND)','Median savings','Mean bidders','Direct awards'],clusters.map(r=>[r.cluster,fmt(r.so_goi),translate(r.linh_vuc_chinh),fmt(r.gia_goi_trung_vi_ty*1e9),ratio(r.tiet_kiem_trung_vi),fmt(r.so_nha_thau_tb,2),ratio(r.ty_le_chi_dinh)])))+
  pair(panel('Choosing the number of clusters',bars(silhouette.map(r=>['K = '+r.k,r.silhouette,score(r.silhouette)]),1)),
- panel('Louvain · buyer and winner communities','<p>Links count awards between buyers and winners. Internal share measures how often winners receive awards inside their community. Specialization or geography could also explain concentration.</p>'+
+ panel('Louvain · buyer and winner communities','<p>Share of awards that stay inside each community. Specialization or geography could explain it.</p>'+
  table(['Group','Buyers','Winners','Internal wins','Share'],network.map(r=>[r.community,r.so_ben_moi_thau,r.so_nha_thau,r.so_goi,ratio(r.ty_le_khep_kin)]))))
 }
 function showStudy(tab){
@@ -153,7 +151,7 @@ function showStudy(tab){
   const render=[dataPage,competitionPage,savingsPage,predictionPage,anomaliesPage,extensionsPage][i]
   const source=i===5?'Saved experiments':i===3?'DuckDB · Saved experiments':'DuckDB · Full dataset'
   const query=r.sql?'<button id="sql" aria-expanded="false">View SQL</button>':''
-  $('result').innerHTML='<div class="bar studybar"><small>'+source+' · Full research sample</small>'+query+'</div>'+
+  $('result').innerHTML='<div class="bar studybar"><small>'+source+'</small>'+query+'</div>'+
    '<pre id="statement" hidden>'+esc(r.sql)+'</pre>'+render(r)
   if(r.sql)$('sql').onclick=()=>{
    const open=$('statement').hidden

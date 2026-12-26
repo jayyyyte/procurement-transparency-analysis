@@ -32,15 +32,14 @@ function bindRecords(host){
 function renderSaved(){
  const entries=Object.values(saved)
  if(!entries.length){
-  $('saved').innerHTML=panel('Your shortlist is empty','<p>Use ☆ Save on a package to compare awards and keep review notes here.</p><a class="primary" href="#review">Find packages →</a>')
+  $('saved').innerHTML=panel('Nothing saved yet','<a class="primary" href="#review">Find packages →</a>')
   return
  }
  $('saved').innerHTML=`<article><div class="bar"><h2>${entries.length} saved · ${fmt(entries.reduce((a,r)=>a+(r.price||0),0))} VND awarded</h2><button id="export">Download CSV</button></div>
  ${table(['Notice','Award (VND)','Savings','Bidders','Flags','Status','Notes',''],entries.map(r=>[
  record(r.id),fmt(r.price),percentage(r.saving),fmt(r.bidders),ribbon(r.flags),
  '<select aria-label="Review status"><option>To review</option><option>In review</option><option>Reviewed</option></select>',
- '<textarea rows="2" aria-label="Notes" placeholder="Add a note…"></textarea>','<button class="remove">Remove</button>']))}
- <small>Changes save automatically on this device. Download a copy to keep a record outside your browser.</small></article>`
+ '<textarea rows="2" aria-label="Notes" placeholder="Add a note…"></textarea>','<button class="remove">Remove</button>']))}</article>`
  bindRecords($('saved'))
  $('export').onclick=exportCSV
  $('saved').querySelectorAll('tbody tr').forEach((tr,i)=>{
@@ -63,19 +62,19 @@ function selectBuyer(b){
  $('prediction').textContent='Loading buyer history…'
  fetchData('history',{buyer_id:b.buyer_id,month:fields.month.value},r=>{
   for(const k of ['history','singles','recent'])fields[k].value=r[k]
-  $('buyerLabel').textContent=b.buyer+' · competitive activity before the first of the selected month'
+  $('buyerLabel').textContent=b.buyer
   recalculate()
  })
 }
 function manual(){
  requests.history?.abort()
  chosenBuyer=null
- $('buyerLabel').textContent='Custom counts · zero prior openings uses the 50% prior.'
+ $('buyerLabel').textContent=''
 }
 function fromPackage(r){
  form.reset()
  $('sourcePlan').hidden=false
- $('sourcePlan').textContent='Based on '+r.id+' · Scenario inputs use the selected 2026 month, which can differ from the original posting date.'
+ $('sourcePlan').textContent='Based on '+r.id+' · simulated for 2026'
  for(const k of ['province','sector','kind','budget','procedure','funding','online']){
   const input=fields[k]
   if(input.tagName!=='SELECT'||Array.from(input.options).some(o=>o.value===String(r[k])))input.value=r[k]
@@ -129,7 +128,7 @@ function initWorkspace(){
   updateDecision()
  }
 }
-let currentProbability
+let currentProbability,peerRate
 function explainPrediction(values){
  const names={
   linh_vuc:'Sector',tinh_thanh:'Province',hinh_thuc_raw:'Method',plan_type:'Plan type',
@@ -140,19 +139,23 @@ function explainPrediction(values){
  }
  const top=Object.entries(values??{}).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,4)
  if(!top.length)return ''
- return '<h3>What moves this estimate?</h3>'+top.map(([key,v])=>
-  `<div class="driver"><span>${names[key]??esc(key)}</span><div><i style="width:${Math.abs(v)*48/(Math.abs(top[0][1])||1)}%;${v<0?'right:50%;background:#099983':'left:50%'}"></i></div><b>${v>0?'+':''}${fmt(v,3)}</b></div>`
- ).join('')+'<small>Largest contributions to model log-odds. Positive values raise the estimate, negative values lower it.</small>'
+ return '<h3>What drives this estimate?</h3>'+top.map(([key,v])=>
+  `<div class="driver"><span>${names[key]??esc(key)}</span><div><i style="width:${Math.abs(v)*48/(Math.abs(top[0][1])||1)}%;${v<0?'right:50%;background:#099983':'left:50%'}"></i></div><b>${v>0?'Raises':'Lowers'} risk</b></div>`
+ ).join('')
 }
 function updateDecision(){
  if(!$('decision'))return
- const high=currentProbability>=Number($('threshold').value)/100
- $('decision').textContent=high?'Above or at threshold · review tender requirements':'Below threshold · standard review'
+ const cut=$('threshold').value
+ const high=currentProbability>=Number(cut)/100
+ $('decision').className=high?'alert high':'alert'
+ $('decision').textContent=high?'High risk of a single bidder. Review the requirements before posting.':'Below the '+cut+'% review threshold.'
+ $('benchmark').textContent=peerRate==null?'—':fmt(100*peerRate,1)+'%'
 }
 function recalculate(){
  clearTimeout(modelTimer)
  requests.predict?.abort()
  requests.peers?.abort()
+ peerRate=null
  if(!fields.province.value)return
  const p=Object.fromEntries(new FormData(form))
  p.budget=amount(fields.budget)
@@ -160,7 +163,7 @@ function recalculate(){
  const problem=!form.checkValidity()||!+p.budget||+p.budget>1e18||p.plan===null?'Enter valid positive VND amounts and whole, nonnegative counts.':
   +p.singles>+p.history?'Single bids cannot exceed prior openings.':
   p.plan&&+p.plan<+p.budget?'Plan total must cover the package budget.':''
- $('budgetHint').textContent=problem?'':'Budget · '+money(+p.budget)+(p.plan?' · '+ratio(p.budget/p.plan)+' of plan':' · Unknown plan share uses the training median')
+ $('budgetHint').textContent=problem?'':'Budget · '+money(+p.budget)+(p.plan?' · '+ratio(p.budget/p.plan)+' of plan':'')
  if(problem){
   $('prediction').textContent=problem
   $('similar').innerHTML=''
@@ -175,14 +178,13 @@ function recalculate(){
   currentProbability=r.probability
   const changes=baseline?Object.keys(p).filter(k=>baseline.p[k]!==p[k]).map(k=>({kind:'method',singles:'single bids',history:'prior openings',recent:'30-day volume'}[k]||k)):[]
   const diff=baseline?(r.probability-baseline.probability)*100:0
-  $('prediction').innerHTML=`<div class="bar"><h2>Single-bidder probability</h2><small>${esc(r.model)}</small></div>
-  <div class="prob">${ratio(r.probability)}</div><div class="track"><div style="width:${100*r.probability}%"></div></div>
+  $('prediction').innerHTML=`<h2>Chance of a single bidder</h2>
+  <div class="versus"><div>This tender<div class="prob">${fmt(100*r.probability,1)}%</div></div><div>Similar tenders<div class="prob" id="benchmark">—</div></div></div>
   <p id="decision"></p>
   ${explainPrediction(r.contributions)}
-  <p>Buyer history after smoothing · <b>${ratio(r.smoothed)}</b> with a prior weight of ${r.prior} openings.</p>
-  ${baseline?`<div class="context">Pinned estimate <b>${ratio(baseline.probability)}</b> · change <b>${diff>0?'+':''}${fmt(diff,2)} pp</b><p>${changes.length?'Changed inputs · '+changes.join(', '):'Edit an input to compare scenarios.'}</p></div>`:''}
+  ${baseline?`<div class="context">Pinned <b>${fmt(100*baseline.probability,1)}%</b> · change <b>${diff>0?'+':''}${fmt(diff,1)} pp</b><p>${changes.length?'Changed inputs · '+changes.join(', '):'Edit an input to compare scenarios.'}</p></div>`:''}
   <div class="actions"><button class="primary" id="pin">${baseline?'Replace baseline':'Pin for comparison'}</button>${baseline?'<button id="restore">Restore inputs</button>':''}</div>
-  <small>2026 scenarios use the historical model. Estimates can be miscalibrated. Changing an input does not establish a causal effect.</small>`
+  <small>Estimated from past tenders. Changing an input does not prove cause.</small>`
   updateDecision()
   $('pin').onclick=()=>{baseline={p,probability:r.probability,buyer:chosenBuyer};recalculate()}
   if(baseline)$('restore').onclick=()=>{
@@ -192,12 +194,14 @@ function recalculate(){
   }
  })
  fetchData('peers',p,r=>{
-  $('similar').innerHTML=`<h2>Comparable tenders</h2><p>${fmt(r.n)} with positive bidder counts · same province, sector and method, 0.5–2× budget, all years.</p>`+
+  peerRate=r.n?r.singles/r.n:null
+  updateDecision()
+  $('similar').innerHTML=`<h2>Similar tenders</h2><p>${fmt(r.n)} tenders · same province, sector and method, 0.5–2× budget</p>`+
    (r.n?'<p><b>'+ratio(r.singles/r.n)+'</b> had one bidder · '+percentage(r.savings)+' median savings</p>'+
     table(['Notice ID','Budget (VND)','Bidders'],r.items.map(x=>[record(x.id),fmt(x.budget),fmt(x.bidders)]))+
-    '<button id="openPeers">Review comparable tenders ↗</button>':'<small>No matches. Try another province or budget.</small>')
+    '<button id="openPeers">Review similar tenders ↗</button>':'<small>No matches. Try another province or budget.</small>')
   bindRecords($('similar'))
-  if(r.n)$('openPeers').onclick=()=>openReview({province:p.province,sector:p.sector,kind:p.kind,method:'Cạnh tranh',bids:'positive',low:Math.ceil(+p.budget/2),high:+p.budget*2},fields.kind.selectedOptions[0].text+' · comparable tenders')
+  if(r.n)$('openPeers').onclick=()=>openReview({province:p.province,sector:p.sector,kind:p.kind,method:'Cạnh tranh',bids:'positive',low:Math.ceil(+p.budget/2),high:+p.budget*2},fields.kind.selectedOptions[0].text+' · similar tenders')
  })
 }
 function evaluatePlan(){
@@ -210,10 +214,10 @@ function evaluatePlan(){
   }
   const {tp,fp,tn,fn}=r.counts
   const precision=tp+fp?tp/(tp+fp):null
-  $('evaluation').innerHTML=`<p>With this threshold, ${esc(r.model)} sends <b>${fmt(tp+fp)} of ${fmt(r.count)}</b> later tenders for review. Precision ${percentage(precision)} · Recall ${percentage(tp/(tp+fn))} · F1 ${score(2*tp/(2*tp+fp+fn))}.</p>
+  $('evaluation').innerHTML=`<p><b>${fmt(tp+fp)} of ${fmt(r.count)}</b> later tenders flagged · Precision <b>${percentage(precision)}</b> · Recall <b>${percentage(tp/(tp+fn))}</b></p>
   <div class="matrix">${Object.entries({tp:'Single bids caught',fp:'False alarms',fn:'Single bids missed',tn:'Correctly cleared'}).map(([k,label])=>`<button aria-pressed="${k===errorGroup}" data-group="${k}">${label}<b>${fmt(r.counts[k])}</b></button>`).join('')}</div>
-  <p>Open a case from the selected group · Scores shown as predicted probabilities</p><div class="actions">${r.examples.map(x=>record(x.id)+' '+ratio(x.score)).join(' ')||'No cases at this threshold.'}</div>
-  <small>Historical evaluation on notices posted after ${esc(r.cutoff)}. Use the slider to explore workload and missed cases. Validate any operational threshold on separate data.</small>`
+  <h3>Example cases</h3><div class="actions">${r.examples.map(x=>record(x.id)+' '+ratio(x.score)).join(' ')||'No cases at this threshold.'}</div>
+  <small>${esc(r.model)}, tested on notices posted after ${esc(r.cutoff)}.</small>`
   $('evaluation').querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{errorGroup=b.dataset.group;evaluatePlan()})
   bindRecords($('evaluation'))
  })
